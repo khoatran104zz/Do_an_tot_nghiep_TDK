@@ -7,11 +7,11 @@ export class TicketNotificationService {
    */
   private async resolveSenderId(preferredSenderId?: string): Promise<string> {
     if (preferredSenderId) return preferredSenderId;
-    const admin = await prisma.user.findFirst({
-      where: { role: { in: [Role.ADMIN, Role.MANAGER] } },
+    const manager = await prisma.user.findFirst({
+      where: { role: Role.MANAGER },
       select: { id: true },
     });
-    return admin?.id || '';
+    return manager?.id || '';
   }
 
   /**

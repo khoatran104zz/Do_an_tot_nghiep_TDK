@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Car,
   Bike,
@@ -246,6 +246,7 @@ export function ParkingLotMap({
 }: ParkingLotMapProps) {
   // Current active area code (B1, B2, B3, OUTDOOR)
   const [activeFloor, setActiveFloor] = useState<string>(areaCode || 'B1');
+  const prevAreaCodeRef = useRef<string>(areaCode);
 
   // Currently inspected slot for Detail Panel
   const [internalSelectedSlot, setInternalSelectedSlot] = useState<any | null>(null);
@@ -254,9 +255,10 @@ export function ParkingLotMap({
   const [isReserveModalOpen, setIsReserveModalOpen] = useState<boolean>(false);
   const [slotToReserve, setSlotToReserve] = useState<any | null>(null);
 
-  // Sync floor prop if changes
+  // Only sync activeFloor when parent's areaCode prop actually changes (prevents snap-back while fetching)
   useEffect(() => {
-    if (areaCode && areaCode !== activeFloor) {
+    if (areaCode && areaCode !== prevAreaCodeRef.current) {
+      prevAreaCodeRef.current = areaCode;
       setActiveFloor(areaCode);
     }
   }, [areaCode]);
@@ -522,13 +524,22 @@ interface MergedSlotItem extends ParkingSlotData {
     [mergedSlots]
   );
 
-  // Available floors list for selector
+  // Available floors list for selector (deduplicated by area code)
   const availableFloors = useMemo(() => {
     if (allAreas && allAreas.length > 0) {
-      return allAreas.map((a: any) => ({
-        code: a.code,
-        label: a.code === 'OUTDOOR' ? 'Ngoài trời' : a.code,
-      }));
+      const seen = new Set<string>();
+      const unique: { code: string; label: string }[] = [];
+      for (const a of allAreas) {
+        const key = String(a.code).toUpperCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          unique.push({
+            code: a.code,
+            label: key === 'OUTDOOR' ? 'Ngoài trời' : a.code,
+          });
+        }
+      }
+      return unique;
     }
     return [
       { code: 'B1', label: 'B1' },

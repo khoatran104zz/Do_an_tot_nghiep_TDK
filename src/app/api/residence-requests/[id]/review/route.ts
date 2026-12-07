@@ -5,7 +5,7 @@ import { apiSuccess, apiError, apiUnauthorized, apiForbidden } from '@/lib/api-r
 import { householdService } from '@/modules/household/household.service';
 import { reviewResidenceRequestSchema } from '@/modules/household/household.schema';
 
-const ALLOWED_REVIEW_ROLES = ['ADMIN', 'MANAGER', 'STAFF_RECEPTIONIST'];
+const ALLOWED_REVIEW_ROLES = ['MANAGER', 'STAFF_RECEPTIONIST'];
 
 export async function POST(
   req: NextRequest,

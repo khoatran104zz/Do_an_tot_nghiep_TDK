@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'Chưa đăng nhập' }, { status: 401 });
     }
 
-    const allowedRoles = ['ADMIN', 'MANAGER'];
+    const allowedRoles = ['MANAGER'];
     if (!allowedRoles.includes(session.user.role as string)) {
       return NextResponse.json(
         { success: false, error: 'Chỉ Ban Quản Lý mới có quyền truy cập báo cáo' },

@@ -23,6 +23,14 @@ describe('Resident Portal Authorization Security Tests', () => {
         return null;
       },
     },
+    apartment: {
+      findUnique: async ({ where }: { where: { id: string } }) => {
+        if (where.id === 'apt-B2002') {
+          return { id: 'apt-B2002', buildingId: 'bldg-1' };
+        }
+        return null;
+      },
+    },
   };
 
   const residentUser: SessionUser = {
@@ -33,8 +41,9 @@ describe('Resident Portal Authorization Security Tests', () => {
   };
 
   const managerUser: SessionUser = {
-    id: 'user-admin',
-    role: 'ADMIN',
+    id: 'user-manager',
+    role: 'MANAGER',
+    assignedBuildingIds: ['bldg-1'],
   };
 
   describe('1. Apartment Access Authorization', () => {
@@ -54,7 +63,7 @@ describe('Resident Portal Authorization Security Tests', () => {
       assert.equal(result.allowed, true, 'Resident must be allowed to access their own apartment');
     });
 
-    it('MUST ALLOW when ADMIN/MANAGER accesses any apartment', async () => {
+    it('MUST ALLOW when MANAGER accesses apartment in scope', async () => {
       const result = await authorizeApartmentAccess(managerUser, 'apt-B2002', mockPrisma);
       assert.equal(result.allowed, true, 'Staff/Manager must have access');
     });
@@ -77,7 +86,7 @@ describe('Resident Portal Authorization Security Tests', () => {
       assert.equal(result.allowed, true, 'Resident must be allowed to view their apartment invoices');
     });
 
-    it('MUST ALLOW when ADMIN/MANAGER accesses any invoice', async () => {
+    it('MUST ALLOW when MANAGER accesses invoice in scope', async () => {
       const result = await authorizeInvoiceAccess(managerUser, 'apt-B2002', mockPrisma);
       assert.equal(result.allowed, true, 'Staff/Manager must have invoice access');
     });
@@ -116,7 +125,7 @@ describe('Resident Portal Authorization Security Tests', () => {
       assert.equal(result.allowed, true, 'Resident should be allowed to view tickets associated with their apartment');
     });
 
-    it('MUST ALLOW when ADMIN/MANAGER accesses any ticket', async () => {
+    it('MUST ALLOW when MANAGER accesses ticket in scope', async () => {
       const result = await authorizeFeedbackAccess(
         managerUser,
         { residentId: 'res-999', apartmentId: 'apt-B2002' },

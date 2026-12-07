@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
     const session = await getServerSession(authOptions);
     if (!session) return apiUnauthorized();
 
-    const allowedRoles = ['ADMIN', 'MANAGER', 'STAFF_RECEPTIONIST'];
+    const allowedRoles = ['MANAGER', 'STAFF_RECEPTIONIST'];
     if (!allowedRoles.includes(session.user.role as string)) {
       return apiForbidden('Chỉ Lễ tân hoặc Ban quản lý mới có quyền tiếp nhận bưu kiện');
     }

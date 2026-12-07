@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
     if (!session) return apiUnauthorized();
 
     if (!isManagementRole(session.user.role)) {
-      return apiForbidden('Chỉ Ban Quản Lý (Admin / Manager) mới có quyền truy cập');
+      return apiForbidden('Chỉ Ban Quản Lý (Manager) mới có quyền truy cập');
     }
 
     const { searchParams } = new URL(req.url);
@@ -20,16 +20,8 @@ export async function GET(req: NextRequest) {
 
     // 1. Resolve active building for manager
     if (!buildingId) {
-      if (session.user.role === 'ADMIN') {
-        const firstBuilding = await prisma.building.findFirst({
-          orderBy: { name: 'asc' },
-          select: { id: true },
-        });
-        buildingId = firstBuilding?.id || null;
-      } else {
-        const assignedIds = await getManagerAssignedBuildingIds(session.user.id);
-        buildingId = assignedIds[0] || null;
-      }
+      const assignedIds = await getManagerAssignedBuildingIds(session.user.id);
+      buildingId = assignedIds[0] || null;
     }
 
     if (!buildingId) {

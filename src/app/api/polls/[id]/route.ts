@@ -34,7 +34,7 @@ export async function PATCH(
     const session = await getServerSession(authOptions);
     if (!session) return apiUnauthorized();
 
-    const allowedRoles = ['ADMIN', 'MANAGER'];
+    const allowedRoles = ['MANAGER'];
     if (!allowedRoles.includes(session.user.role as string)) {
       return apiForbidden('Chỉ Ban Quản Lý mới có quyền cập nhật khảo sát');
     }

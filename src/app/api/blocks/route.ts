@@ -5,7 +5,7 @@ import { apiSuccess, apiError, apiUnauthorized, apiForbidden } from '@/lib/api-r
 import { apartmentService } from '@/modules/apartment/apartment.service';
 import { blockSchema } from '@/modules/apartment/apartment.schema';
 
-import { isAdmin, isManager } from '@/lib/permissions';
+import { isManager } from '@/lib/permissions';
 import { authorizeBuildingAccess } from '@/lib/authorization';
 
 export async function GET(req: NextRequest) {
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
     const session = await getServerSession(authOptions);
     if (!session) return apiUnauthorized();
 
-    const isAllowedRole = isAdmin(session.user.role) || isManager(session.user.role);
+    const isAllowedRole = isManager(session.user.role);
     if (!isAllowedRole) {
       return apiForbidden('Chỉ Ban Quản Trị hoặc Quản lý mới có quyền thêm khối tháp');
     }

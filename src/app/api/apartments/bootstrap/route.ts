@@ -8,8 +8,8 @@ export async function POST(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session) return apiUnauthorized();
-    if (session.user.role !== 'ADMIN') {
-      return apiForbidden('Chỉ Quản trị viên hệ thống (ADMIN) mới có quyền chạy lệnh đồng bộ cấu trúc');
+    if (session.user.role !== 'MANAGER') {
+      return apiForbidden('Chỉ Quản lý vận hành (MANAGER) mới có quyền chạy lệnh đồng bộ cấu trúc');
     }
 
     const result = await apartmentService.bootstrapHierarchy();

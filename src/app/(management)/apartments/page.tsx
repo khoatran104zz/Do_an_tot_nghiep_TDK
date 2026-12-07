@@ -96,8 +96,8 @@ export default function ApartmentsPage() {
   const router = useRouter();
   const { data: session } = useSession();
   const userRole = session?.user?.role;
-  const canManage = userRole === 'ADMIN' || userRole === 'MANAGER';
-  const isAdmin = userRole === 'ADMIN';
+  const canManage = userRole === 'MANAGER';
+  const isAdmin = false;
 
   const { selectedBuildingId } = useBuildingContext();
 

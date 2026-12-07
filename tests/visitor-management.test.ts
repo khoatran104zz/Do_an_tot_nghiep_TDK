@@ -28,10 +28,10 @@ test('Visitor Management & QR Check-in Module Test Suite', async (t) => {
   });
   assert.ok(securityUser, 'Should have STAFF_SECURITY user');
 
-  const adminUser = await prisma.user.findFirst({
-    where: { role: Role.ADMIN },
+  const managerUser = await prisma.user.findFirst({
+    where: { role: Role.MANAGER },
   });
-  assert.ok(adminUser, 'Should have ADMIN user');
+  assert.ok(managerUser, 'Should have MANAGER user');
 
   let createdPassId: string = '';
   let createdPassCode: string = '';
@@ -145,9 +145,9 @@ test('Visitor Management & QR Check-in Module Test Suite', async (t) => {
       cancelPass.id,
       'Cư dân bận việc đột xuất',
       {
-        id: adminUser.id,
-        email: adminUser.email || '',
-        role: Role.ADMIN,
+        id: managerUser.id,
+        email: managerUser.email || '',
+        role: Role.MANAGER,
       }
     );
     assert.strictEqual(cancelled.status, VisitorStatus.CANCELLED);

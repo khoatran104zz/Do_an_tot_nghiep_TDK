@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
     const session = await getServerSession(authOptions);
     if (!session) return apiUnauthorized();
 
-    const allowedRoles = ['ADMIN', 'MANAGER'];
+    const allowedRoles = ['MANAGER'];
     if (!allowedRoles.includes(session.user.role as string)) {
       return apiForbidden('Chỉ Ban Quản Lý hoặc Quản trị viên mới có quyền tạo khảo sát');
     }

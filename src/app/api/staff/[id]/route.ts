@@ -5,7 +5,7 @@ import { apiSuccess, apiError, apiUnauthorized, apiForbidden } from '@/lib/api-r
 import { staffService } from '@/modules/staff/staff.service';
 import { updateStaffSchema } from '@/modules/staff/staff.schema';
 
-const ALLOWED_STAFF_MANAGERS = ['ADMIN', 'MANAGER'];
+const ALLOWED_STAFF_MANAGERS = ['MANAGER'];
 
 export async function GET(
   req: NextRequest,

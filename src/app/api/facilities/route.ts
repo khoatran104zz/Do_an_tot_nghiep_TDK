@@ -11,7 +11,7 @@ import {
   authorizeBuildingAccess,
 } from '@/lib/authorization';
 
-const ALLOWED_MANAGE_ROLES = ['ADMIN', 'MANAGER'];
+const ALLOWED_MANAGE_ROLES = ['MANAGER'];
 
 export async function GET(req: NextRequest) {
   try {

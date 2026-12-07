@@ -297,11 +297,10 @@ export class TicketWorkflowService {
     const ticket = await prisma.feedback.findUnique({ where: { id: params.ticketId } });
     if (!ticket) throw new Error('Không tìm thấy sự cố');
 
-    // Role check: Only assigned staff or Manager/Admin
+    // Role check: Only assigned staff or Manager
     if (
       params.changedBy.role === Role.RESIDENT ||
-      (params.changedBy.role !== Role.ADMIN &&
-        params.changedBy.role !== Role.MANAGER &&
+      (params.changedBy.role !== Role.MANAGER &&
         ticket.assignedStaffId !== params.changedBy.id)
     ) {
       throw new Error('Chỉ nhân sự được phân công hoặc Quản lý mới có quyền bắt đầu xử lý');

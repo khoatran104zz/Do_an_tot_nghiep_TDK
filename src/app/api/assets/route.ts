@@ -7,8 +7,8 @@ import { createAssetSchema } from '@/modules/asset/asset.schema';
 import { getUserAssignedBuildingIds } from '@/lib/building-scope';
 import { AssetCategory, AssetStatus } from '@prisma/client';
 
-const ALLOWED_VIEW_ROLES = ['ADMIN', 'MANAGER', 'STAFF_TECHNICIAN'];
-const ALLOWED_MANAGE_ROLES = ['ADMIN', 'MANAGER'];
+const ALLOWED_VIEW_ROLES = ['MANAGER', 'STAFF_TECHNICIAN'];
+const ALLOWED_MANAGE_ROLES = ['MANAGER'];
 
 export async function GET(req: NextRequest) {
   try {

@@ -35,7 +35,7 @@ export async function PATCH(
     const session = await getServerSession(authOptions);
     if (!session) return apiUnauthorized();
 
-    const allowedRoles = ['ADMIN', 'MANAGER', 'STAFF_RECEPTIONIST'];
+    const allowedRoles = ['MANAGER', 'STAFF_RECEPTIONIST'];
     if (!allowedRoles.includes(session.user.role as string)) {
       return apiForbidden('Chỉ nhân viên lễ tân hoặc ban quản lý mới có quyền chỉnh sửa bưu kiện');
     }

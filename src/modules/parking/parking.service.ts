@@ -41,9 +41,6 @@ export class ParkingService {
   // SCOPE ENFORCEMENT HELPERS
   // ==========================================================================
   private async getManagerScope(user: SessionUser): Promise<string[] | undefined> {
-    if (user.role === Role.ADMIN || user.role === 'ADMIN') {
-      return undefined; // Global access
-    }
     if (user.role === Role.MANAGER || user.role === 'MANAGER') {
       const assigned = user.assignedBuildingIds?.length
         ? user.assignedBuildingIds
@@ -54,7 +51,6 @@ export class ParkingService {
   }
 
   private async verifyBuildingAccess(user: SessionUser, buildingId: string): Promise<void> {
-    if (user.role === Role.ADMIN || user.role === 'ADMIN') return;
     if (user.role === Role.MANAGER || user.role === 'MANAGER') {
       const assigned = await this.getManagerScope(user);
       if (!assigned || !assigned.includes(buildingId)) {
@@ -64,13 +60,27 @@ export class ParkingService {
           403
         );
       }
+      return;
     }
+    throw new ParkingError(
+      'Bạn không có quyền quản lý bãi đỗ xe của tòa nhà này',
+      'FORBIDDEN',
+      403
+    );
   }
 
   // ==========================================================================
   // PARKING AREAS & ZONES
   // ==========================================================================
   async getAreas(filter: ParkingAreaFilter, user: SessionUser) {
+    if (
+      user.role !== Role.MANAGER &&
+      user.role !== 'MANAGER' &&
+      user.role !== Role.STAFF_SECURITY &&
+      user.role !== 'STAFF_SECURITY'
+    ) {
+      throw new ParkingError('Bạn không có quyền truy cập bãi đỗ xe', 'FORBIDDEN', 403);
+    }
     if (user.role === Role.MANAGER || user.role === 'MANAGER') {
       const assigned = await this.getManagerScope(user);
       if (assigned && assigned.length > 0) {
@@ -107,6 +117,8 @@ export class ParkingService {
 
     if (user.role === Role.MANAGER || user.role === 'MANAGER') {
       await this.verifyBuildingAccess(user, area.buildingId);
+    } else if (user.role !== Role.STAFF_SECURITY && user.role !== 'STAFF_SECURITY') {
+      throw new ParkingError('Bạn không có quyền truy cập khu vực bãi đỗ xe này', 'FORBIDDEN', 403);
     }
 
     const metrics = await parkingRepository.calculateAreaOccupancy(id);
@@ -151,7 +163,7 @@ export class ParkingService {
   }
 
   async createArea(dto: CreateParkingAreaDto, user: SessionUser) {
-    if (user.role !== Role.ADMIN && user.role !== Role.MANAGER) {
+    if (user.role !== Role.MANAGER) {
       throw new ParkingError('Chỉ BQL và Quản trị viên mới được tạo khu vực bãi đỗ', 'FORBIDDEN', 403);
     }
 
@@ -190,7 +202,7 @@ export class ParkingService {
   }
 
   async updateArea(id: string, dto: UpdateParkingAreaDto, user: SessionUser) {
-    if (user.role !== Role.ADMIN && user.role !== Role.MANAGER) {
+    if (user.role !== Role.MANAGER) {
       throw new ParkingError('Bạn không có quyền chỉnh sửa khu vực bãi đỗ', 'FORBIDDEN', 403);
     }
 
@@ -218,7 +230,7 @@ export class ParkingService {
   // ZONES
   // --------------------------------------------------------------------------
   async createZone(dto: CreateParkingZoneDto, user: SessionUser) {
-    if (user.role !== Role.ADMIN && user.role !== Role.MANAGER) {
+    if (user.role !== Role.MANAGER) {
       throw new ParkingError('Bạn không có quyền tạo phân khu bãi đỗ', 'FORBIDDEN', 403);
     }
 
@@ -298,7 +310,7 @@ export class ParkingService {
   }
 
   async createSlot(dto: CreateParkingSlotDto, user: SessionUser) {
-    if (user.role !== Role.ADMIN && user.role !== Role.MANAGER) {
+    if (user.role !== Role.MANAGER) {
       throw new ParkingError('Bạn không có quyền tạo chỗ đỗ xe', 'FORBIDDEN', 403);
     }
 
@@ -346,7 +358,7 @@ export class ParkingService {
   }
 
   async updateSlot(id: string, dto: UpdateParkingSlotDto, user: SessionUser) {
-    if (user.role !== Role.ADMIN && user.role !== Role.MANAGER) {
+    if (user.role !== Role.MANAGER) {
       throw new ParkingError('Bạn không có quyền chỉnh sửa chỗ đỗ xe', 'FORBIDDEN', 403);
     }
 
@@ -371,7 +383,7 @@ export class ParkingService {
   }
 
   async updateSlotStatus(id: string, status: ParkingSlotStatus, user: SessionUser) {
-    if (user.role !== Role.ADMIN && user.role !== Role.MANAGER && user.role !== Role.STAFF_SECURITY) {
+    if (user.role !== Role.MANAGER && user.role !== Role.STAFF_SECURITY) {
       throw new ParkingError('Bạn không có quyền thay đổi trạng thái chỗ đỗ', 'FORBIDDEN', 403);
     }
 
@@ -514,7 +526,7 @@ export class ParkingService {
   }
 
   async reviewRequest(id: string, dto: ReviewParkingRequestDto, user: SessionUser) {
-    if (user.role !== Role.ADMIN && user.role !== Role.MANAGER) {
+    if (user.role !== Role.MANAGER) {
       throw new ParkingError('Chỉ BQL mới có quyền phê duyệt yêu cầu đăng ký chỗ đỗ', 'FORBIDDEN', 403);
     }
 
@@ -730,7 +742,7 @@ export class ParkingService {
   // DIRECT ASSIGNMENT & RELEASE
   // ==========================================================================
   async assignSlot(dto: AssignSlotDto, user: SessionUser) {
-    if (user.role !== Role.ADMIN && user.role !== Role.MANAGER) {
+    if (user.role !== Role.MANAGER) {
       throw new ParkingError('Bạn không có quyền trực tiếp cấp chỗ đỗ', 'FORBIDDEN', 403);
     }
 
@@ -813,7 +825,7 @@ export class ParkingService {
   }
 
   async releaseSlot(slotId: string, user: SessionUser) {
-    if (user.role !== Role.ADMIN && user.role !== Role.MANAGER) {
+    if (user.role !== Role.MANAGER) {
       throw new ParkingError('Bạn không có quyền thu hồi chỗ đỗ', 'FORBIDDEN', 403);
     }
 

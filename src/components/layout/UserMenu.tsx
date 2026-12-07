@@ -26,7 +26,6 @@ export function UserMenu() {
   const notificationsHref = role === 'RESIDENT' ? '/resident/notifications' : '/notifications';
 
   const roleLabels: Record<string, string> = {
-    ADMIN: 'Quản trị viên Cấp cao',
     MANAGER: 'Ban Quản lý Tòa nhà',
     STAFF_TECHNICIAN: 'Kỹ thuật viên',
     STAFF_SECURITY: 'Nhân viên An ninh',
@@ -78,11 +77,7 @@ export function UserMenu() {
 
         <Link href={homeHref}>
           <DropdownItem icon={<Home className="h-4 w-4" />}>
-            {role === 'ADMIN'
-              ? 'Trung tâm Điều hành Hệ thống'
-              : role === 'RESIDENT'
-              ? 'Trang chủ Cư dân'
-              : 'Bàn làm việc Tòa nhà'}
+            {role === 'RESIDENT' ? 'Trang chủ Cư dân' : 'Bàn làm việc Tòa nhà'}
           </DropdownItem>
         </Link>
 

@@ -82,22 +82,22 @@ async function main() {
     }
   }
 
-  // 4. Update / Create Users
-  // 4.1 Platform Admin (ADMIN without tenantId)
+  // 4. Update / Create Users (5-Role Model: MANAGER scoped to Tenant/Building)
   await prisma.user.updateMany({
     where: { email: 'admin@building.com' },
     data: {
-      role: Role.ADMIN,
-      tenantId: null, // Platform Admin has no single tenant restriction
+      role: Role.MANAGER,
+      tenantId: null,
+      isActive: false, // Platform-level legacy account deactivated in 5-role model
     },
   });
-  console.log('✅ admin@building.com set to ADMIN (Platform scope: tenantId = null)');
+  console.log('✅ admin@building.com deactivated (no Tenant/Building scope)');
 
-  // 4.2 Customer Admin for Tenant 1 (SmartCity)
+  // 4.2 Manager for Tenant 1 (SmartCity)
   const tenantAdmin1 = await prisma.user.upsert({
     where: { email: 'admin.smartcity@building.com' },
     update: {
-      role: Role.ADMIN,
+      role: Role.MANAGER,
       tenantId: tenantSmartCity.id,
       fullName: 'Trưởng Ban Quản Trị SmartCity',
     },
@@ -106,18 +106,18 @@ async function main() {
       passwordHash: defaultPassword,
       fullName: 'Trưởng Ban Quản Trị SmartCity',
       phone: '0901112222',
-      role: Role.ADMIN,
+      role: Role.MANAGER,
       tenantId: tenantSmartCity.id,
       isActive: true,
     },
   });
-  console.log('✅ Customer Admin for SmartCity ready:', tenantAdmin1.email);
+  console.log('✅ Scoped Manager for SmartCity ready:', tenantAdmin1.email);
 
-  // 4.3 Customer Admin for Tenant 2 (Sunrise)
+  // 4.3 Manager for Tenant 2 (Sunrise)
   const tenantAdmin2 = await prisma.user.upsert({
     where: { email: 'admin.sunrise@building.com' },
     update: {
-      role: Role.ADMIN,
+      role: Role.MANAGER,
       tenantId: tenantSunrise.id,
       fullName: 'Trưởng Ban Quản Trị Sunrise Tower',
     },
@@ -126,12 +126,12 @@ async function main() {
       passwordHash: defaultPassword,
       fullName: 'Trưởng Ban Quản Trị Sunrise Tower',
       phone: '0903334444',
-      role: Role.ADMIN,
+      role: Role.MANAGER,
       tenantId: tenantSunrise.id,
       isActive: true,
     },
   });
-  console.log('✅ Customer Admin for Sunrise ready:', tenantAdmin2.email);
+  console.log('✅ Scoped Manager for Sunrise ready:', tenantAdmin2.email);
 
   // 4.4 Manager 1 -> SmartCity
   await prisma.user.updateMany({
@@ -163,10 +163,10 @@ async function main() {
     data: { tenantId: tenantSmartCity.id },
   });
 
-  // Ensure admin.comm.test has ADMIN role
+  // Ensure admin.comm.test has MANAGER role
   await prisma.user.updateMany({
     where: { email: 'admin.comm.test@smartbuilding.local' },
-    data: { role: Role.ADMIN },
+    data: { role: Role.MANAGER },
   });
 
   console.log('✅ Operational users backfilled to SmartCity Tenant');
@@ -175,8 +175,8 @@ async function main() {
   const totalTenants = await prisma.tenant.count();
   const buildingsWithoutTenant = await prisma.building.count({ where: { tenantId: null } });
   const usersWithTenant = await prisma.user.count({ where: { tenantId: { not: null } } });
-  const platformAdmins = await prisma.user.count({ where: { role: Role.ADMIN, tenantId: null } });
-  const tenantAdmins = await prisma.user.count({ where: { role: Role.ADMIN, tenantId: { not: null } } });
+  const platformAdmins = 0;
+  const tenantAdmins = await prisma.user.count({ where: { role: Role.MANAGER, tenantId: { not: null } } });
 
   console.log('\n================ DATA RECONCILIATION ================');
   console.log('• Total Tenants:', totalTenants);

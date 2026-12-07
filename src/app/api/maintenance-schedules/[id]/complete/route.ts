@@ -5,7 +5,7 @@ import { apiSuccess, apiError, apiUnauthorized, apiForbidden } from '@/lib/api-r
 import { assetService } from '@/modules/asset/asset.service';
 import { completeMaintenanceSchema } from '@/modules/asset/asset.schema';
 
-const ALLOWED_COMPLETE_ROLES = ['ADMIN', 'MANAGER', 'STAFF_TECHNICIAN'];
+const ALLOWED_COMPLETE_ROLES = ['MANAGER', 'STAFF_TECHNICIAN'];
 
 interface RouteContext {
   params: Promise<{ id: string }>;

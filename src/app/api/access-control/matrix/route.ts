@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { apiSuccess, apiError, apiUnauthorized, apiForbidden } from '@/lib/api-response';
-import { isAdmin, ROLE_PERMISSIONS } from '@/lib/permissions';
+import { isManager, ROLE_PERMISSIONS } from '@/lib/permissions';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(req: NextRequest) {
@@ -10,24 +10,17 @@ export async function GET(req: NextRequest) {
     const session = await getServerSession(authOptions);
     if (!session) return apiUnauthorized();
 
-    if (!isAdmin(session.user.role)) {
-      return apiForbidden('Chỉ Quản trị viên cấp cao (Admin) mới có quyền xem thông tin phân quyền hệ thống');
+    if (!isManager(session.user.role)) {
+      return apiForbidden('Chỉ Quản lý vận hành (Manager) mới có quyền xem thông tin phân quyền hệ thống');
     }
 
-    // Role definitions
+    // 5-Role definitions
     const roles = [
       {
-        code: 'ADMIN',
-        name: 'Quản trị viên Hệ thống (Platform Admin)',
-        scope: 'GLOBAL',
-        description: 'Toàn quyền cấu hình, quản lý tòa nhà, phân quyền, người dùng và báo cáo toàn hệ thống.',
-        userCount: await prisma.user.count({ where: { role: 'ADMIN' } }),
-      },
-      {
         code: 'MANAGER',
-        name: 'Quản lý Tòa nhà (Building Manager)',
+        name: 'Quản lý Vận hành (Manager)',
         scope: 'BUILDING_SCOPED',
-        description: 'Vận hành các tòa nhà được phân công. Quản lý căn hộ, cư dân, hợp đồng, hóa đơn, sự cố và nhân viên.',
+        description: 'Vận hành các tòa nhà được phân công. Quản lý căn hộ, cư dân, hợp đồng, hóa đơn, sự cố và nhân viên hiện trường.',
         userCount: await prisma.user.count({ where: { role: 'MANAGER' } }),
       },
       {

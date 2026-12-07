@@ -4,7 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { apiSuccess, apiError, apiUnauthorized, apiForbidden } from '@/lib/api-response';
 import { staffService } from '@/modules/staff/staff.service';
 
-const ALLOWED_STAFF_MANAGERS = ['ADMIN', 'MANAGER'];
+const ALLOWED_STAFF_MANAGERS = ['MANAGER'];
 
 export async function GET(req: NextRequest) {
   try {

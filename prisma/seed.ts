@@ -26,6 +26,7 @@ import {
   VisitorStatus,
 } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { seedParkingData } from './seed-parking';
 
 const prisma = new PrismaClient();
 
@@ -336,54 +337,12 @@ async function main() {
     }
   }
 
-  // 4. Core Users
+  // 4. Core Users (5-Role RBAC Model: MANAGER, STAFF_TECHNICIAN, STAFF_SECURITY, STAFF_RECEPTIONIST, RESIDENT)
   console.log('--> Seeding Users...');
-  const adminUser = await prisma.user.upsert({
-    where: { email: 'admin@building.com' },
-    update: { passwordHash: adminPassword, role: Role.ADMIN, tenantId: null },
-    create: {
-      email: 'admin@building.com',
-      passwordHash: adminPassword,
-      fullName: 'Quản trị viên Hệ thống (Super Admin)',
-      phone: '0901234567',
-      role: Role.ADMIN,
-    },
-  });
-
-  const tenantAdmin1 = await prisma.user.upsert({
-    where: { email: 'admin.smartcity@building.com' },
-    update: {
-      role: Role.ADMIN,
-      tenantId: tenantSmartCity.id,
-      fullName: 'Trưởng Ban Quản Trị SmartCity',
-    },
-    create: {
-      email: 'admin.smartcity@building.com',
-      passwordHash: adminPassword,
-      fullName: 'Trưởng Ban Quản Trị SmartCity',
-      phone: '0901112222',
-      role: Role.ADMIN,
-      tenantId: tenantSmartCity.id,
-      isActive: true,
-    },
-  });
-
-  const tenantAdmin2 = await prisma.user.upsert({
-    where: { email: 'admin.sunrise@building.com' },
-    update: {
-      role: Role.ADMIN,
-      tenantId: tenantSunrise.id,
-      fullName: 'Trưởng Ban Quản Trị Sunrise Tower',
-    },
-    create: {
-      email: 'admin.sunrise@building.com',
-      passwordHash: adminPassword,
-      fullName: 'Trưởng Ban Quản Trị Sunrise Tower',
-      phone: '0903334444',
-      role: Role.ADMIN,
-      tenantId: tenantSunrise.id,
-      isActive: true,
-    },
+  // Deactivate any legacy platform admin accounts without deleting historical records
+  await prisma.user.updateMany({
+    where: { email: { in: ['admin@building.com', 'admin.smartcity@building.com', 'admin.sunrise@building.com'] } },
+    data: { isActive: false, role: Role.MANAGER },
   });
 
   const managerUser = await prisma.user.upsert({
@@ -1123,7 +1082,7 @@ async function main() {
       title: 'Thông báo Kiểm tra & Diễn tập PCCC Định kỳ Quý III/2026',
       content: 'Ban Quản Lý tòa nhà phối hợp với Công an PCCC tổ chức kiểm tra và diễn tập thoát nạn vào lúc 9h00 Chủ Nhật ngày 20/09/2026. Kính mong toàn thể cư dân chủ động sắp xếp tham gia.',
       isGlobal: true,
-      senderId: adminUser.id,
+      senderId: managerUser.id,
     },
   });
 
@@ -1963,6 +1922,8 @@ async function main() {
       createdById: residentUser.id,
     },
   });
+
+  await seedParkingData();
 
   console.log('✅ Rich demo dataset seeded successfully!');
 }

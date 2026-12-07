@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { apiSuccess, apiError, apiUnauthorized, apiForbidden, apiNotFound } from '@/lib/api-response';
 import { prisma } from '@/lib/prisma';
-import { isAdmin } from '@/lib/permissions';
+import { isManager } from '@/lib/permissions';
 import { z } from 'zod';
 
 const updateManagerSchema = z.object({
@@ -20,13 +20,17 @@ export async function GET(
     const session = await getServerSession(authOptions);
     if (!session) return apiUnauthorized();
 
-    if (!isAdmin(session.user.role)) {
-      return apiForbidden('Chỉ Admin mới có quyền xem thông tin chi tiết Manager');
+    if (!isManager(session.user.role)) {
+      return apiForbidden('Chỉ Manager mới có quyền xem thông tin chi tiết Manager');
     }
 
     const { id } = await params;
     const manager = await prisma.user.findUnique({
-      where: { id, role: 'MANAGER' },
+      where: {
+        id,
+        role: 'MANAGER',
+        ...(session.user.tenantId ? { tenantId: session.user.tenantId } : {}),
+      },
       select: {
         id: true,
         email: true,
@@ -63,13 +67,21 @@ export async function PUT(
     const session = await getServerSession(authOptions);
     if (!session) return apiUnauthorized();
 
-    if (!isAdmin(session.user.role)) {
-      return apiForbidden('Chỉ Admin mới có quyền cập nhật tài khoản Manager');
+    if (!isManager(session.user.role)) {
+      return apiForbidden('Chỉ Manager mới có quyền cập nhật tài khoản Manager');
     }
 
     const { id } = await params;
     const body = await req.json();
     const validated = updateManagerSchema.parse(body);
+
+    const existingTarget = await prisma.user.findUnique({
+      where: { id, role: 'MANAGER' },
+      select: { tenantId: true },
+    });
+    if (!existingTarget || (session.user.tenantId && existingTarget.tenantId !== session.user.tenantId)) {
+      return apiForbidden('Không có quyền cập nhật tài khoản Manager ngoài phạm vi tổ hợp');
+    }
 
     const updated = await prisma.user.update({
       where: { id, role: 'MANAGER' },
@@ -113,8 +125,8 @@ export async function DELETE(
     const session = await getServerSession(authOptions);
     if (!session) return apiUnauthorized();
 
-    if (!isAdmin(session.user.role)) {
-      return apiForbidden('Chỉ Admin mới có quyền vô hiệu hóa Manager');
+    if (!isManager(session.user.role)) {
+      return apiForbidden('Chỉ Manager mới có quyền vô hiệu hóa Manager');
     }
 
     const { id } = await params;

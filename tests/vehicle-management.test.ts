@@ -174,7 +174,7 @@ describe('Vehicle & Parking Management Test Suite', () => {
       assert.equal(vehicle.id, vehicleA1001.id);
     });
 
-    it('MUST ALLOW manager or admin to access any vehicle', async () => {
+    it('MUST ALLOW manager to access vehicles in their building', async () => {
       const vehicleB2001 = await prisma.vehicle.findFirst({
         where: { apartmentId: aptB2001.id },
       });

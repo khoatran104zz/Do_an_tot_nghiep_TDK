@@ -9,10 +9,6 @@ export const dashboardClientService = {
     return apiClient(`/dashboard/management?months=${months}`);
   },
 
-  async getAdminDashboard() {
-    return apiClient('/dashboard/admin');
-  },
-
   async getManagerScopedDashboard(buildingId?: string) {
     const url = buildingId
       ? `/dashboard/manager?buildingId=${encodeURIComponent(buildingId)}`

@@ -5,7 +5,7 @@ import { apiSuccess, apiError, apiUnauthorized, apiForbidden } from '@/lib/api-r
 import { facilityService } from '@/modules/facility/facility.service';
 import { updateFacilitySchema } from '@/modules/facility/facility.schema';
 
-const ALLOWED_MANAGE_ROLES = ['ADMIN', 'MANAGER'];
+const ALLOWED_MANAGE_ROLES = ['MANAGER'];
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -59,7 +59,7 @@ export async function DELETE(req: NextRequest, context: RouteContext) {
     const session = await getServerSession(authOptions);
     if (!session) return apiUnauthorized();
 
-    if (session.user.role !== 'ADMIN') {
+    if (session.user.role !== 'MANAGER') {
       return apiForbidden('Chỉ Quản trị viên có quyền xóa tiện ích');
     }
 

@@ -57,7 +57,7 @@ export class SmartRuleBasedAIProvider implements AIProvider {
     // =========================================================================
     // A. PHÂN HỆ QUẢN TRỊ & ĐIỀU HÀNH (ADMIN & MANAGER)
     // =========================================================================
-    if (role === 'ADMIN' || role === 'MANAGER') {
+    if (role === 'MANAGER') {
       const stats = context.managementStats;
       const parking = context.parkingAvailability;
 
@@ -69,10 +69,11 @@ export class SmartRuleBasedAIProvider implements AIProvider {
         q.includes('chỗ đỗ') ||
         q.includes('hầm xe')
       ) {
-        if (!parking) {
+        if (!parking || parking.total === 0) {
           return {
-            response: 'Dữ liệu bãi xe đang được cập nhật từ hệ thống camera & cảm biến...',
-            actions: [{ label: 'Sơ đồ bãi xe BQL', href: '/parking', actionType: 'NAVIGATE' }],
+            response:
+              'Hiện tại hệ thống chưa ghi nhận khu vực hoặc ô đỗ xe nào được khởi tạo trong cơ sở dữ liệu. Vui lòng chạy khởi tạo dữ liệu bãi xe (`npx tsx prisma/seed-parking.ts` hoặc `npm run db:seed`) hoặc thiết lập khu vực đỗ xe tại trang Quản lý Bãi đỗ xe.',
+            actions: [{ label: '🗺️ Sơ đồ bãi xe BQL', href: '/parking', actionType: 'NAVIGATE' }],
           };
         }
 

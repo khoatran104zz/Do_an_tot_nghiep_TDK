@@ -15,11 +15,60 @@ const prisma = new PrismaClient();
 export async function seedParkingData() {
   console.log('🅿️  Starting Smart Parking Management Seeding...');
 
-  // 1. Get primary building
-  const building = await prisma.building.findFirst();
+  // 1. Get primary building (prefer SMART-CITY, fallback to first building)
+  const allBuildings = await prisma.building.findMany({ orderBy: { createdAt: 'asc' } });
+  const building =
+    allBuildings.find((b) => b.code === 'SMART-CITY') || allBuildings[0];
   if (!building) {
     console.error('❌ No building found to seed parking into!');
     return;
+  }
+
+  // Ensure every other building also has a valid B1 parking area + slots
+  for (const otherBld of allBuildings) {
+    if (otherBld.id === building.id) continue;
+    const otherB1 = await prisma.parkingArea.upsert({
+      where: { buildingId_code: { buildingId: otherBld.id, code: 'B1' } },
+      update: {},
+      create: {
+        buildingId: otherBld.id,
+        code: 'B1',
+        name: `Tầng hầm B1 - ${otherBld.name}`,
+        floor: -1,
+        totalCapacity: 20,
+        description: `Bãi đỗ xe tầng hầm B1 thuộc ${otherBld.name}`,
+        isActive: true,
+      },
+    });
+    const otherZoneA = await prisma.parkingZone.upsert({
+      where: { areaId_code: { areaId: otherB1.id, code: 'ZONE-A' } },
+      update: {},
+      create: {
+        areaId: otherB1.id,
+        code: 'ZONE-A',
+        name: 'Khu A - Ô tô cư dân',
+        vehicleType: VehicleType.CAR,
+        colorHex: '#0F6B4F',
+      },
+    });
+    for (let i = 1; i <= 10; i++) {
+      const code = `B1-A${i < 10 ? '0' + i : i}`;
+      await prisma.parkingSlot.upsert({
+        where: { areaId_code: { areaId: otherB1.id, code } },
+        update: {},
+        create: {
+          areaId: otherB1.id,
+          zoneId: otherZoneA.id,
+          code,
+          type: SlotVehicleType.CAR,
+          status: i <= 4 ? ParkingSlotStatus.OCCUPIED : ParkingSlotStatus.AVAILABLE,
+          positionX: (i - 1) * 80,
+          positionY: 20,
+          isReservable: true,
+          isActive: true,
+        },
+      });
+    }
   }
 
   // 2. Create Parking Areas

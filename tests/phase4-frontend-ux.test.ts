@@ -61,25 +61,12 @@ describe('Phase 4 Frontend UX & Routing Test Suite', () => {
 
   describe('3. FE-001 & FE-003: Sidebar Navigation Integrity across all Roles', () => {
     it('MUST NOT include /announcements in any role navigation', () => {
-      // Mock navigation structures representing the updated Sidebar
-      const platformAdminHrefs = [
-        '/admin/tenants', '/dashboard', '/fees', '/reports', '/settings/access-control',
-        '/apartments', '/residents', '/contracts', '/invoices', '/payments', '/settings'
-      ];
-
-      const tenantAdminHrefs = [
-        '/dashboard', '/apartments', '/settings/access-control', '/staff',
-        '/residents', '/contracts', '/invoices', '/payments', '/fees',
-        '/feedbacks', '/maintenance-schedules', '/assets', '/facilities', '/parcels',
-        '/parking', '/vehicles', '/parking-cards', '/parking-logs', '/visitors',
-        '/notifications', '/polls', '/reports', '/settings'
-      ];
-
+      // Mock navigation structures representing the updated 5-role Sidebar
       const managerHrefs = [
         '/dashboard', '/apartments', '/residents', '/contracts',
         '/invoices', '/payments', '/parking', '/vehicles', '/parking-cards', '/visitors',
         '/feedbacks', '/maintenance-schedules', '/assets', '/facilities', '/parcels',
-        '/notifications', '/polls', '/staff', '/reports'
+        '/notifications', '/polls', '/staff', '/reports', '/settings/access-control'
       ];
 
       const technicianHrefs = [
@@ -94,8 +81,6 @@ describe('Phase 4 Frontend UX & Routing Test Suite', () => {
       ];
 
       const allHrefs = [
-        ...platformAdminHrefs,
-        ...tenantAdminHrefs,
         ...managerHrefs,
         ...technicianHrefs,
         ...residentHrefs,

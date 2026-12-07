@@ -64,13 +64,8 @@ export class PollService {
   }
 
   async createPoll(dto: CreatePollDto, user: { id: string; role: string; tenantId?: string | null }) {
-    if (
-      user.role !== Role.ADMIN &&
-      user.role !== 'ADMIN' &&
-      user.role !== Role.MANAGER &&
-      user.role !== 'MANAGER'
-    ) {
-      throw new Error('Chỉ Ban Quản Lý hoặc Quản trị viên mới có quyền tạo cuộc khảo sát');
+    if (user.role !== Role.MANAGER && user.role !== 'MANAGER') {
+      throw new Error('Chỉ Ban Quản Lý mới có quyền tạo cuộc khảo sát');
     }
 
     if (user.tenantId && !dto.tenantId) {
@@ -132,7 +127,7 @@ export class PollService {
   }
 
   async updatePoll(id: string, dto: UpdatePollDto, user: { id: string; role: string }) {
-    if (user.role !== Role.ADMIN && user.role !== Role.MANAGER) {
+    if (user.role !== Role.MANAGER) {
       throw new Error('Chỉ Ban Quản Lý mới có quyền cập nhật cuộc khảo sát');
     }
 

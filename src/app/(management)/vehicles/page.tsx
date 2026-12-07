@@ -697,8 +697,8 @@ function VehiclesContent() {
               </Button>
             )}
 
-            {/* Delete (Admin only) */}
-            {userRole === 'ADMIN' && (
+            {/* Delete (Manager only) */}
+            {userRole === 'MANAGER' && (
               <Button
                 variant="ghost"
                 size="icon-sm"

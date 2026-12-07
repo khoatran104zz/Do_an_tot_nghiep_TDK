@@ -28,7 +28,7 @@ export async function PUT(
   try {
     const session = await getServerSession(authOptions);
     if (!session) return apiUnauthorized();
-    if (session.user.role !== 'ADMIN' && session.user.role !== 'MANAGER') {
+    if (session.user.role !== 'MANAGER') {
       return apiForbidden('Chỉ Ban Quản Trị mới có quyền cập nhật tầng lầu');
     }
 
@@ -57,7 +57,7 @@ export async function DELETE(
   try {
     const session = await getServerSession(authOptions);
     if (!session) return apiUnauthorized();
-    if (session.user.role !== 'ADMIN' && session.user.role !== 'MANAGER') {
+    if (session.user.role !== 'MANAGER') {
       return apiForbidden('Chỉ Ban Quản Trị mới có quyền xóa tầng lầu');
     }
 

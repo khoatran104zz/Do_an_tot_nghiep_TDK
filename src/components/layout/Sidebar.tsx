@@ -54,7 +54,6 @@ interface NavGroup {
 
 export function Sidebar({
   role = 'MANAGER',
-  tenantId = null,
 }: {
   role?: string;
   tenantId?: string | null;
@@ -63,103 +62,7 @@ export function Sidebar({
   const { isCollapsed, toggleCollapse, isMobileOpen, setIsMobileOpen, setIsCommandOpen } = useShell();
 
   // =========================================================================
-  // 1. QUẢN TRỊ NỀN TẢNG K-HOME (PLATFORM ADMIN) Navigation
-  // =========================================================================
-  const platformAdminGroups: NavGroup[] = [
-    {
-      groupName: 'Quản trị Nền tảng K-Home',
-      items: [
-        { name: 'Khách hàng & Tổ hợp', href: '/admin/tenants', icon: Building2, badge: 'SaaS' },
-        { name: 'Bảng điều khiển hệ thống', href: '/dashboard', icon: LayoutDashboard },
-        { name: 'Biểu phí định mức chuẩn', href: '/fees', icon: Receipt, badge: 'Toàn cục' },
-        { name: 'Báo cáo toàn nền tảng', href: '/reports', icon: BarChart3 },
-        { name: 'Nhật ký kiểm toán', href: '/settings/access-control', icon: KeyRound },
-      ],
-    },
-    {
-      groupName: 'Hạ tầng Bất động sản',
-      items: [
-        { name: 'Tòa nhà & Căn hộ', href: '/apartments', icon: Building2 },
-        { name: 'Hồ sơ Cư dân toàn sàn', href: '/residents', icon: Users },
-        { name: 'Hợp đồng toàn hệ thống', href: '/contracts', icon: FileText },
-      ],
-    },
-    {
-      groupName: 'Tài chính & Giao dịch',
-      items: [
-        { name: 'Hóa đơn toàn hệ thống', href: '/invoices', icon: Receipt },
-        { name: 'Lịch sử thanh toán', href: '/payments', icon: CreditCard },
-      ],
-    },
-    {
-      groupName: 'Hệ thống',
-      items: [
-        { name: 'Cài đặt hệ thống', href: '/settings', icon: Settings },
-      ],
-    },
-  ];
-
-  // =========================================================================
-  // 1.1 QUẢN TRỊ VIÊN TỔ HỢP / KHÁCH HÀNG (TENANT ADMIN) Navigation
-  // =========================================================================
-  const tenantAdminGroups: NavGroup[] = [
-    {
-      groupName: 'Quản trị Tổ hợp',
-      items: [
-        { name: 'Tổng quan Tổ hợp', href: '/dashboard', icon: LayoutDashboard },
-        { name: 'Căn hộ & Khối nhà', href: '/apartments', icon: Building2 },
-        { name: 'Phân công Managers', href: '/settings/access-control', icon: KeyRound, badge: 'Admin' },
-        { name: 'Nhân sự vận hành', href: '/staff', icon: ShieldCheck },
-      ],
-    },
-    {
-      groupName: 'Cư dân & Hợp đồng',
-      items: [
-        { name: 'Hồ sơ Cư dân', href: '/residents', icon: Users },
-        { name: 'Hợp đồng Thuê & Mua', href: '/contracts', icon: FileText },
-      ],
-    },
-    {
-      groupName: 'Tài chính & Thu phí',
-      items: [
-        { name: 'Hóa đơn tổ hợp', href: '/invoices', icon: Receipt },
-        { name: 'Giao dịch thanh toán', href: '/payments', icon: CreditCard },
-        { name: 'Cấu hình Biểu phí', href: '/fees', icon: Receipt },
-      ],
-    },
-    {
-      groupName: 'Kỹ thuật, Bảo trì & Tiện ích',
-      items: [
-        { name: 'Bảo trì & Sự cố', href: '/feedbacks', icon: Wrench },
-        { name: 'Lịch bảo trì định kỳ', href: '/maintenance-schedules', icon: FileClock },
-        { name: 'Tài sản tòa nhà', href: '/assets', icon: Boxes },
-        { name: 'Tiện ích chung cư', href: '/facilities', icon: Sparkles },
-        { name: 'Quản lý Bưu kiện', href: '/parcels', icon: Package },
-      ],
-    },
-    {
-      groupName: 'Phương tiện & An ninh',
-      items: [
-        { name: 'Sơ đồ & Bãi đỗ xe', href: '/parking', icon: Compass },
-        { name: 'Phương tiện đăng ký', href: '/vehicles', icon: Car },
-        { name: 'Thẻ gửi xe', href: '/parking-cards', icon: KeyRound },
-        { name: 'Lịch sử ra vào xe', href: '/parking-logs', icon: History },
-        { name: 'Kiểm soát Khách thăm', href: '/visitors', icon: UserCheck },
-      ],
-    },
-    {
-      groupName: 'Truyền thông & Báo cáo',
-      items: [
-        { name: 'Bản tin & Thông báo', href: '/notifications', icon: Bell },
-        { name: 'Khảo sát ý kiến', href: '/polls', icon: Vote },
-        { name: 'Báo cáo tổ hợp', href: '/reports', icon: BarChart3 },
-        { name: 'Cài đặt tổ hợp', href: '/settings', icon: Settings },
-      ],
-    },
-  ];
-
-  // =========================================================================
-  // 1.1 BAN QUẢN LÝ TÒA NHÀ (MANAGER - CẤP VẬN HÀNH) Navigation
+  // 1. BAN QUẢN LÝ TÒA NHÀ (MANAGER - CẤP VẬN HÀNH) Navigation
   // =========================================================================
   const managerGroups: NavGroup[] = [
     {
@@ -292,11 +195,9 @@ export function Sidebar({
     },
   ];
 
-  // Resolve active nav groups by role & tenant scope
+  // Resolve active nav groups by 5-role RBAC model
   let navGroups = residentGroups;
-  if (role === 'ADMIN' && !tenantId) navGroups = platformAdminGroups;
-  else if (role === 'ADMIN') navGroups = tenantAdminGroups;
-  else if (role === 'MANAGER') navGroups = managerGroups;
+  if (role === 'MANAGER') navGroups = managerGroups;
   else if (role === 'STAFF_TECHNICIAN') navGroups = technicianGroups;
   else if (role === 'STAFF_SECURITY') navGroups = securityGroups;
   else if (role === 'STAFF_RECEPTIONIST') navGroups = receptionistGroups;
@@ -338,15 +239,7 @@ export function Sidebar({
                     K-Home
                   </span>
                   <span className="text-[9px] font-bold text-[#0F6B4F] dark:text-emerald-300 bg-[#E8F5ED] dark:bg-emerald-950/60 px-1.5 py-0.5 rounded-md border border-[#0F6B4F]/20 uppercase tracking-wide">
-                    {role === 'ADMIN' && !tenantId ? (
-                      <span className="flex items-center gap-1 text-purple-700 dark:text-purple-300">
-                        <Crown className="h-2.5 w-2.5 text-purple-500 inline" /> Platform
-                      </span>
-                    ) : role === 'ADMIN' ? (
-                      <span className="flex items-center gap-1 text-emerald-800 dark:text-emerald-300">
-                        <Crown className="h-2.5 w-2.5 text-amber-500 inline" /> Admin
-                      </span>
-                    ) : role === 'MANAGER' ? (
+                    {role === 'MANAGER' ? (
                       'BQL'
                     ) : role === 'STAFF_TECHNICIAN' ? (
                       'Kỹ thuật'

@@ -5,7 +5,7 @@ import { apiSuccess, apiError, apiUnauthorized, apiForbidden } from '@/lib/api-r
 import { facilityService } from '@/modules/facility/facility.service';
 import { updateFacilityStatusSchema } from '@/modules/facility/facility.schema';
 
-const ALLOWED_MANAGE_ROLES = ['ADMIN', 'MANAGER'];
+const ALLOWED_MANAGE_ROLES = ['MANAGER'];
 
 interface RouteContext {
   params: Promise<{ id: string }>;

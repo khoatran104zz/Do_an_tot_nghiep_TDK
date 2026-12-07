@@ -292,20 +292,6 @@ export function StatusBadge({
   // 10. Role
   if (type === 'role') {
     switch (status) {
-      case 'ADMIN':
-        return (
-          <Badge
-            variant="outline"
-            size={size}
-            className={cn(
-              'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border-purple-200 dark:border-purple-800 font-bold gap-1',
-              className
-            )}
-          >
-            <Crown className="h-3 w-3 text-amber-500 inline shrink-0" />
-            Quản trị viên Cấp cao
-          </Badge>
-        );
       case 'MANAGER':
         return (
           <Badge variant="info" size={size} dot className={className}>

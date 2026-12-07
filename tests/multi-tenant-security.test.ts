@@ -4,9 +4,6 @@ import { Role } from '@prisma/client';
 import { prisma } from '../src/lib/prisma';
 import {
   hasPermission,
-  isPlatformAdmin,
-  isTenantAdmin,
-  isAdmin,
   isManager,
 } from '../src/lib/permissions';
 import {
@@ -25,9 +22,6 @@ describe('Multi-Tenant Architecture Security & Isolation Tests', () => {
   let smartCityApartment: any;
   let sunriseApartment: any;
 
-  let platformAdminUser: SessionUser;
-  let tenant1AdminUser: SessionUser;
-  let tenant2AdminUser: SessionUser;
   let tenant1ManagerUser: SessionUser;
   let tenant2ManagerUser: SessionUser;
   let residentUser: SessionUser;
@@ -60,38 +54,15 @@ describe('Multi-Tenant Architecture Security & Isolation Tests', () => {
     assert.ok(smartCityApartment, 'Apartment in SmartCity must exist');
     assert.ok(sunriseApartment, 'Apartment in Sunrise must exist');
 
-    // 4. Construct test session users
-    platformAdminUser = {
-      id: 'platform-admin-id',
-      role: Role.ADMIN,
-      email: 'admin@building.com',
-      tenantId: null,
-    };
-
-    tenant1AdminUser = {
-      id: 'tenant1-admin-id',
-      role: Role.ADMIN,
-      email: 'admin.smartcity@building.com',
-      tenantId: tenant1.id,
-      tenantCode: tenant1.code,
-      tenantName: tenant1.name,
-    };
-
-    tenant2AdminUser = {
-      id: 'tenant2-admin-id',
-      role: Role.ADMIN,
-      email: 'admin.sunrise@building.com',
-      tenantId: tenant2.id,
-      tenantCode: tenant2.code,
-      tenantName: tenant2.name,
-    };
-
+    // 4. Construct test session users (5-role model)
     // Managers
     const dbManager1 = await prisma.user.findFirst({
       where: { role: Role.MANAGER, tenantId: tenant1.id },
+      include: { managedBuildings: { select: { buildingId: true } } },
     });
     const dbManager2 = await prisma.user.findFirst({
       where: { role: Role.MANAGER, tenantId: tenant2.id },
+      include: { managedBuildings: { select: { buildingId: true } } },
     });
 
     tenant1ManagerUser = {
@@ -99,6 +70,7 @@ describe('Multi-Tenant Architecture Security & Isolation Tests', () => {
       role: Role.MANAGER,
       email: 'manager@building.com',
       tenantId: tenant1.id,
+      assignedBuildingIds: dbManager1?.managedBuildings.map((b) => b.buildingId) || [smartCityBuilding.id],
     };
 
     tenant2ManagerUser = {
@@ -106,6 +78,7 @@ describe('Multi-Tenant Architecture Security & Isolation Tests', () => {
       role: Role.MANAGER,
       email: 'manager2@building.com',
       tenantId: tenant2.id,
+      assignedBuildingIds: dbManager2?.managedBuildings.map((b) => b.buildingId) || [sunriseBuilding.id],
     };
 
     residentUser = {
@@ -119,43 +92,24 @@ describe('Multi-Tenant Architecture Security & Isolation Tests', () => {
   // ==========================================
   // SECTION 1: ROLE & PERMISSION HIERARCHY
   // ==========================================
-  describe('1. RBAC & Permission Matrix for Multi-Tenant', () => {
-    it('Platform Admin has system-wide permissions and tenant management', () => {
-      assert.equal(isPlatformAdmin(platformAdminUser), true);
-      assert.equal(isAdmin(platformAdminUser.role), true);
-      assert.equal(hasPermission(platformAdminUser.role, 'tenant:read', platformAdminUser.tenantId), true);
-      assert.equal(hasPermission(platformAdminUser.role, 'tenant:create', platformAdminUser.tenantId), true);
-      assert.equal(hasPermission(platformAdminUser.role, 'tenant:update', platformAdminUser.tenantId), true);
-      assert.equal(hasPermission(platformAdminUser.role, 'tenant:delete', platformAdminUser.tenantId), true);
-      assert.equal(hasPermission(platformAdminUser.role, 'building:create', platformAdminUser.tenantId), true);
+  describe('1. RBAC & Permission Matrix for Multi-Tenant (5-Role Model)', () => {
+    it('Legacy ADMIN role is completely denied', () => {
+      assert.equal(hasPermission('ADMIN', 'tenant:read'), false);
+      assert.equal(hasPermission('ADMIN', 'tenant:create'), false);
+      assert.equal(hasPermission('ADMIN', 'building:create'), false);
     });
 
-    it('Tenant Admin has tenant-scoped administrative rights but NOT global tenant lifecycle rights', () => {
-      assert.equal(isPlatformAdmin(tenant1AdminUser), false);
-      assert.equal(isTenantAdmin(tenant1AdminUser), true);
-      assert.equal(isAdmin(tenant1AdminUser.role), true);
-      // Tenant admin cannot delete or create arbitrary new tenants on SaaS platform
-      assert.equal(hasPermission(tenant1AdminUser.role, 'tenant:create', tenant1AdminUser.tenantId), false);
-      assert.equal(hasPermission(tenant1AdminUser.role, 'tenant:delete', tenant1AdminUser.tenantId), false);
-      // Tenant admin can manage buildings, managers, residents, apartments within their complex
-      assert.equal(hasPermission(tenant1AdminUser.role, 'building:read', tenant1AdminUser.tenantId), true);
-      assert.equal(hasPermission(tenant1AdminUser.role, 'building:create', tenant1AdminUser.tenantId), true);
-      assert.equal(hasPermission(tenant1AdminUser.role, 'manager:create', tenant1AdminUser.tenantId), true);
-      assert.equal(hasPermission(tenant1AdminUser.role, 'manager:assign', tenant1AdminUser.tenantId), true);
-      assert.equal(hasPermission(tenant1AdminUser.role, 'invoice:create', tenant1AdminUser.tenantId), true);
-    });
-
-    it('Manager has operational rights within their building only', () => {
+    it('Manager has scoped operational rights within their assigned building/tenant and NOT platform tenant lifecycle rights', () => {
       assert.equal(isManager(tenant1ManagerUser.role), true);
-      assert.equal(isAdmin(tenant1ManagerUser.role), false);
-      assert.equal(hasPermission(tenant1ManagerUser.role, 'tenant:read'), false);
+      assert.equal(hasPermission(tenant1ManagerUser.role, 'tenant:create'), false);
+      assert.equal(hasPermission(tenant1ManagerUser.role, 'tenant:delete'), false);
       assert.equal(hasPermission(tenant1ManagerUser.role, 'building:create'), false);
       assert.equal(hasPermission(tenant1ManagerUser.role, 'building:read'), true);
       assert.equal(hasPermission(tenant1ManagerUser.role, 'apartment:read'), true);
+      assert.equal(hasPermission(tenant1ManagerUser.role, 'invoice:create'), true);
     });
 
     it('Resident has read-only access to self and public resources', () => {
-      assert.equal(isAdmin(residentUser.role), false);
       assert.equal(isManager(residentUser.role), false);
       assert.equal(hasPermission(residentUser.role, 'building:create'), false);
       assert.equal(hasPermission(residentUser.role, 'manager:create'), false);
@@ -166,33 +120,25 @@ describe('Multi-Tenant Architecture Security & Isolation Tests', () => {
   // SECTION 2: TENANT ACCESS AUTHORIZATION
   // ==========================================
   describe('2. Tenant Isolation & authorizeTenantAccess', () => {
-    it('Platform Admin can access any tenant context', async () => {
-      const auth1 = await authorizeTenantAccess(platformAdminUser, tenant1.id);
-      assert.equal(auth1.allowed, true);
-
-      const auth2 = await authorizeTenantAccess(platformAdminUser, tenant2.id);
-      assert.equal(auth2.allowed, true);
-    });
-
-    it('Tenant Admin 1 CAN access Tenant 1', async () => {
-      const auth = await authorizeTenantAccess(tenant1AdminUser, tenant1.id);
+    it('Manager 1 CAN access own Tenant 1', async () => {
+      const auth = await authorizeTenantAccess(tenant1ManagerUser, tenant1.id);
       assert.equal(auth.allowed, true);
     });
 
-    it('Tenant Admin 1 CANNOT access Tenant 2 (Strict Cross-Tenant Isolation)', async () => {
-      const auth = await authorizeTenantAccess(tenant1AdminUser, tenant2.id);
+    it('Manager 1 CANNOT access Tenant 2 (Strict Cross-Tenant Isolation)', async () => {
+      const auth = await authorizeTenantAccess(tenant1ManagerUser, tenant2.id);
       assert.equal(auth.allowed, false);
       assert.equal(auth.statusCode, 403);
     });
 
-    it('Tenant Admin 2 CANNOT access Tenant 1', async () => {
-      const auth = await authorizeTenantAccess(tenant2AdminUser, tenant1.id);
+    it('Manager 2 CANNOT access Tenant 1', async () => {
+      const auth = await authorizeTenantAccess(tenant2ManagerUser, tenant1.id);
       assert.equal(auth.allowed, false);
       assert.equal(auth.statusCode, 403);
     });
 
-    it('Manager cannot perform tenant-level administration', async () => {
-      const auth = await authorizeTenantAccess(tenant1ManagerUser, tenant1.id);
+    it('Resident cannot perform tenant-level administration', async () => {
+      const auth = await authorizeTenantAccess(residentUser, tenant1.id);
       assert.equal(auth.allowed, false);
       assert.equal(auth.statusCode, 403);
     });
@@ -202,38 +148,24 @@ describe('Multi-Tenant Architecture Security & Isolation Tests', () => {
   // SECTION 3: BUILDING ACCESS SCOPE
   // ==========================================
   describe('3. Building Scoping & authorizeBuildingAccess', () => {
-    it('Platform Admin can access any building', async () => {
-      const b1 = await authorizeBuildingAccess(platformAdminUser, smartCityBuilding.id);
-      assert.equal(b1.allowed, true);
-
-      const b2 = await authorizeBuildingAccess(platformAdminUser, sunriseBuilding.id);
-      assert.equal(b2.allowed, true);
-    });
-
-    it('Tenant 1 Admin can access SMART-CITY (belongs to Tenant 1)', async () => {
-      const b = await authorizeBuildingAccess(tenant1AdminUser, smartCityBuilding.id);
+    it('Manager 1 can access assigned SMART-CITY (belongs to Tenant 1)', async () => {
+      const b = await authorizeBuildingAccess(tenant1ManagerUser, smartCityBuilding.id);
       assert.equal(b.allowed, true);
     });
 
-    it('Tenant 1 Admin CANNOT access SUNRISE-TOWER (belongs to Tenant 2)', async () => {
-      const b = await authorizeBuildingAccess(tenant1AdminUser, sunriseBuilding.id);
-      assert.equal(b.allowed, false);
-      assert.equal(b.statusCode, 403);
-    });
-
-    it('Tenant 2 Admin can access SUNRISE-TOWER but CANNOT access SMART-CITY', async () => {
-      const b2 = await authorizeBuildingAccess(tenant2AdminUser, sunriseBuilding.id);
-      assert.equal(b2.allowed, true);
-
-      const b1 = await authorizeBuildingAccess(tenant2AdminUser, smartCityBuilding.id);
-      assert.equal(b1.allowed, false);
-      assert.equal(b1.statusCode, 403);
-    });
-
-    it('Manager 1 can only access assigned building, not other tenant buildings', async () => {
+    it('Manager 1 CANNOT access SUNRISE-TOWER (belongs to Tenant 2)', async () => {
       const b = await authorizeBuildingAccess(tenant1ManagerUser, sunriseBuilding.id);
       assert.equal(b.allowed, false);
       assert.equal(b.statusCode, 403);
+    });
+
+    it('Manager 2 can access SUNRISE-TOWER but CANNOT access SMART-CITY', async () => {
+      const b2 = await authorizeBuildingAccess(tenant2ManagerUser, sunriseBuilding.id);
+      assert.equal(b2.allowed, true);
+
+      const b1 = await authorizeBuildingAccess(tenant2ManagerUser, smartCityBuilding.id);
+      assert.equal(b1.allowed, false);
+      assert.equal(b1.statusCode, 403);
     });
   });
 
@@ -241,19 +173,19 @@ describe('Multi-Tenant Architecture Security & Isolation Tests', () => {
   // SECTION 4: APARTMENT ACCESS & IDOR
   // ==========================================
   describe('4. Apartment Level Scope & IDOR Protection', () => {
-    it('Tenant 1 Admin can access apartment in SMART-CITY', async () => {
-      const apt = await authorizeApartmentAccess(tenant1AdminUser, smartCityApartment.id);
+    it('Manager 1 can access apartment in SMART-CITY', async () => {
+      const apt = await authorizeApartmentAccess(tenant1ManagerUser, smartCityApartment.id);
       assert.equal(apt.allowed, true);
     });
 
-    it('Tenant 1 Admin CANNOT access apartment in SUNRISE-TOWER (Cross-Tenant Apartment IDOR)', async () => {
-      const apt = await authorizeApartmentAccess(tenant1AdminUser, sunriseApartment.id);
+    it('Manager 1 CANNOT access apartment in SUNRISE-TOWER (Cross-Tenant Apartment IDOR)', async () => {
+      const apt = await authorizeApartmentAccess(tenant1ManagerUser, sunriseApartment.id);
       assert.equal(apt.allowed, false);
       assert.equal(apt.statusCode, 403);
     });
 
-    it('Tenant 2 Admin CANNOT access apartment in SMART-CITY', async () => {
-      const apt = await authorizeApartmentAccess(tenant2AdminUser, smartCityApartment.id);
+    it('Manager 2 CANNOT access apartment in SMART-CITY', async () => {
+      const apt = await authorizeApartmentAccess(tenant2ManagerUser, smartCityApartment.id);
       assert.equal(apt.allowed, false);
       assert.equal(apt.statusCode, 403);
     });
@@ -293,22 +225,22 @@ describe('Multi-Tenant Architecture Security & Isolation Tests', () => {
       }
     });
 
-    it('Tenant Service provisions Tenant Admin for newly created tenant', async () => {
+    it('Tenant Service provisions Manager for newly created tenant', async () => {
       if (!createdTestTenantId) {
         console.warn('  ⚠️ Skipping createTenantAdmin test (prerequisite tenant creation was skipped)');
         return;
       }
-      const adminEmail = `admin.auto.${Date.now()}@testcomplex.vn`;
+      const adminEmail = `manager.auto.${Date.now()}@testcomplex.vn`;
       const adminResult = await tenantService.createTenantAdmin(createdTestTenantId, {
         email: adminEmail,
         password: 'Password123!',
-        fullName: 'Auto Provisioned Admin',
+        fullName: 'Auto Provisioned Manager',
         phone: '0987654321',
       });
 
       assert.ok(adminResult.id);
       assert.equal(adminResult.email, adminEmail);
-      assert.equal(adminResult.role, Role.ADMIN);
+      assert.equal(adminResult.role, Role.MANAGER);
       assert.equal(adminResult.tenantId, createdTestTenantId);
     });
 

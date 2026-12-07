@@ -24,7 +24,7 @@ function AppShellContent({
   role: propRole,
 }: AppShellProps) {
   const { data: session } = useSession();
-  const role = propRole || (session?.user?.role as any) || 'ADMIN';
+  const role = propRole || (session?.user?.role as any) || 'RESIDENT';
 
   const maxWidthClasses = {
     '5xl': 'max-w-5xl',

@@ -65,7 +65,7 @@ export default function VehicleDetailPage() {
 
   const { data: session } = useSession();
   const userRole = (session?.user as any)?.role || 'MANAGER';
-  const canManage = userRole === 'ADMIN' || userRole === 'MANAGER';
+  const canManage = userRole === 'MANAGER';
 
   // Query vehicle detail
   const { data: response, isLoading, isError, error, refetch } = useVehicle(id);
@@ -383,7 +383,7 @@ export default function VehicleDetailPage() {
             </Button>
           )}
 
-          {userRole === 'ADMIN' && (
+          {canManage && (
             <Button
               onClick={() => setIsDeleteOpen(true)}
               variant="ghost"

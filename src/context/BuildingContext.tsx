@@ -48,40 +48,30 @@ export function BuildingProvider({ children }: { children: React.ReactNode }) {
     if (buildings.length > 0) {
       const saved = typeof window !== 'undefined' ? localStorage.getItem('smart_apt_selected_building') : null;
 
-      if (user?.role === 'ADMIN') {
-        if (saved && (saved === 'ALL' || buildings.some((b) => b.id === saved))) {
-          setSelectedBuildingIdState(saved === 'ALL' ? null : saved);
-        } else {
-          setSelectedBuildingIdState(null); // Default to ALL for Admin
-        }
+      if (saved && saved !== 'ALL' && buildings.some((b) => b.id === saved)) {
+        setSelectedBuildingIdState(saved);
       } else {
-        // MANAGER or other role: NEVER allowed to have ALL or null if buildings exist
-        if (saved && saved !== 'ALL' && buildings.some((b) => b.id === saved)) {
-          setSelectedBuildingIdState(saved);
-        } else {
-          const firstAssigned = buildings[0]?.id || null;
-          setSelectedBuildingIdState(firstAssigned);
-          if (firstAssigned && typeof window !== 'undefined') {
-            localStorage.setItem('smart_apt_selected_building', firstAssigned);
-          }
+        const firstAssigned = buildings[0]?.id || null;
+        setSelectedBuildingIdState(firstAssigned);
+        if (firstAssigned && typeof window !== 'undefined') {
+          localStorage.setItem('smart_apt_selected_building', firstAssigned);
         }
       }
     }
   }, [buildings, user?.role]);
 
   const setSelectedBuildingId = (id: string | null) => {
-    if (user?.role !== 'ADMIN' && id === null) {
-      // Non-admins cannot select ALL
+    if (id === null) {
       return;
     }
     setSelectedBuildingIdState(id);
     if (typeof window !== 'undefined') {
-      localStorage.setItem('smart_apt_selected_building', id || 'ALL');
+      localStorage.setItem('smart_apt_selected_building', id);
     }
   };
 
   const activeBuilding = buildings.find((b) => b.id === selectedBuildingId) || null;
-  const isAllSelected = user?.role === 'ADMIN' && selectedBuildingId === null;
+  const isAllSelected = false;
 
   return (
     <BuildingContext.Provider

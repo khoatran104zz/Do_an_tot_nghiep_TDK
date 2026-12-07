@@ -52,7 +52,7 @@ export function requirePermission(
   user: SessionUser,
   permission: Permission
 ): AuthorizationResult {
-  if (!hasPermission(user.role, permission, user.tenantId)) {
+  if (!hasPermission(user.role, permission)) {
     return {
       allowed: false,
       statusCode: 403,
@@ -119,20 +119,17 @@ export async function getManagerAssignedBuildingIds(
 
 /**
  * Authorize tenant resource access.
- * - ADMIN (tenantId == null): Global platform access.
- * - ADMIN (tenantId != null): Strictly limited to their own tenantId.
+ * - MANAGER: Strictly limited to their own tenantId.
  */
 export async function authorizeTenantAccess(
   user: SessionUser,
   targetTenantId: string
 ): Promise<AuthorizationResult> {
-  const isAdminUser = user.role === Role.ADMIN || user.role === 'ADMIN';
-
-  if (isAdminUser && !user.tenantId) {
-    return { allowed: true };
-  }
-
-  if (isAdminUser && user.tenantId && user.tenantId === targetTenantId) {
+  if (
+    (user.role === Role.MANAGER || user.role === 'MANAGER') &&
+    user.tenantId &&
+    user.tenantId === targetTenantId
+  ) {
     return { allowed: true };
   }
 
@@ -145,8 +142,6 @@ export async function authorizeTenantAccess(
 
 /**
  * Authorize building resource access.
- * - ADMIN (tenantId == null): Global access to any building.
- * - ADMIN (tenantId != null): Limited to buildings belonging to their own Tenant.
  * - MANAGER: Strictly limited to assigned buildings within their Tenant.
  * - Others: Denied.
  */
@@ -155,35 +150,6 @@ export async function authorizeBuildingAccess(
   buildingId: string,
   prismaClient: any = prisma
 ): Promise<AuthorizationResult> {
-  const isAdminUser = user.role === Role.ADMIN || user.role === 'ADMIN';
-
-  if (isAdminUser && !user.tenantId) {
-    return { allowed: true };
-  }
-
-  // Tenant-scoped Admin check: building must belong to user's tenant
-  if (isAdminUser && user.tenantId) {
-    const building = await prismaClient?.building?.findUnique({
-      where: { id: buildingId },
-      select: { tenantId: true },
-    });
-    if (!building) {
-      return {
-        allowed: false,
-        statusCode: 404,
-        error: 'Tòa nhà không tồn tại',
-      };
-    }
-    if (building.tenantId !== user.tenantId) {
-      return {
-        allowed: false,
-        statusCode: 403,
-        error: 'Tòa nhà này không thuộc quyền quản lý tổ hợp (Tenant) của bạn',
-      };
-    }
-    return { allowed: true };
-  }
-
   if (user.role === Role.MANAGER || user.role === 'MANAGER') {
     const assignedIds =
       user.assignedBuildingIds && user.assignedBuildingIds.length > 0
@@ -195,15 +161,29 @@ export async function authorizeBuildingAccess(
       return { allowed: true };
     }
 
-    if (assignedIds.includes(buildingId)) {
-      return { allowed: true };
+    if (!assignedIds.includes(buildingId)) {
+      return {
+        allowed: false,
+        statusCode: 403,
+        error: 'Bạn không được phân công quản lý tòa nhà này',
+      };
     }
 
-    return {
-      allowed: false,
-      statusCode: 403,
-      error: 'Bạn không được phân công quản lý tòa nhà này',
-    };
+    if (user.tenantId && prismaClient?.building?.findUnique) {
+      const building = await prismaClient.building.findUnique({
+        where: { id: buildingId },
+        select: { tenantId: true },
+      });
+      if (building && building.tenantId && building.tenantId !== user.tenantId) {
+        return {
+          allowed: false,
+          statusCode: 403,
+          error: 'Tòa nhà này không thuộc tổ hợp bạn phụ trách',
+        };
+      }
+    }
+
+    return { allowed: true };
   }
 
   return {
@@ -258,18 +238,8 @@ export async function authorizeApartmentAccess(
     return { allowed: true };
   }
 
-  // 2. Global Admin (without tenantId)
-  const isAdminUser = user.role === Role.ADMIN || user.role === 'ADMIN';
-  if (isAdminUser && !user.tenantId) {
-    return { allowed: true };
-  }
-
-  // 3. Tenant-scoped Admin and Manager building scope check
-  if (
-    (isAdminUser && user.tenantId) ||
-    user.role === Role.MANAGER ||
-    user.role === 'MANAGER'
-  ) {
+  // 2. Manager building scope check
+  if (user.role === Role.MANAGER || user.role === 'MANAGER') {
     const buildingId = await resolveApartmentBuildingId(targetApartmentId, prismaClient);
     if (!buildingId) {
       return {
@@ -310,7 +280,7 @@ export async function authorizeInvoiceAccess(
     return { allowed: true };
   }
 
-  // 2. Staff check: Only Financial roles (ADMIN, MANAGER) can access invoices
+  // 2. Staff check: Only Financial roles (MANAGER) can access invoices
   if (!isFinancialRole(user.role)) {
     return {
       allowed: false,
@@ -319,18 +289,8 @@ export async function authorizeInvoiceAccess(
     };
   }
 
-  // 3. Global Admin (without tenantId)
-  const isAdminUser = user.role === Role.ADMIN || user.role === 'ADMIN';
-  if (isAdminUser && !user.tenantId) {
-    return { allowed: true };
-  }
-
-  // 4. Tenant-scoped Admin and Manager building scope check
-  if (
-    (isAdminUser && user.tenantId) ||
-    user.role === Role.MANAGER ||
-    user.role === 'MANAGER'
-  ) {
+  // 3. Manager building scope check
+  if (user.role === Role.MANAGER || user.role === 'MANAGER') {
     const buildingId = await resolveApartmentBuildingId(invoiceApartmentId, prismaClient);
     if (!buildingId) {
       return {
@@ -381,13 +341,8 @@ export async function authorizeFeedbackAccess(
     };
   }
 
-  // Admin and Staff Technician handling
-  if (
-    user.role === Role.ADMIN ||
-    user.role === 'ADMIN' ||
-    user.role === Role.STAFF_TECHNICIAN ||
-    user.role === 'STAFF_TECHNICIAN'
-  ) {
+  // Staff Technician handling
+  if (user.role === Role.STAFF_TECHNICIAN || user.role === 'STAFF_TECHNICIAN') {
     return { allowed: true };
   }
 
@@ -437,17 +392,7 @@ export async function authorizeContractAccess(
     };
   }
 
-  const isAdminUser = user.role === Role.ADMIN || user.role === 'ADMIN';
-
-  if (isAdminUser && !user.tenantId) {
-    return { allowed: true };
-  }
-
-  if (
-    (isAdminUser && user.tenantId) ||
-    user.role === Role.MANAGER ||
-    user.role === 'MANAGER'
-  ) {
+  if (user.role === Role.MANAGER || user.role === 'MANAGER') {
     const buildingId = await resolveApartmentBuildingId(contractApartmentId, prismaClient);
     if (!buildingId) {
       return {
@@ -507,17 +452,7 @@ export async function authorizeResidentProfileAccess(
     };
   }
 
-  const isAdminUser = user.role === Role.ADMIN || user.role === 'ADMIN';
-
-  if (isAdminUser && !user.tenantId) {
-    return { allowed: true };
-  }
-
-  if (
-    (isAdminUser && user.tenantId) ||
-    user.role === Role.MANAGER ||
-    user.role === 'MANAGER'
-  ) {
+  if (user.role === Role.MANAGER || user.role === 'MANAGER') {
     if (targetResident.apartmentId) {
       const buildingId = await resolveApartmentBuildingId(targetResident.apartmentId, prismaClient);
       if (buildingId) {
@@ -571,21 +506,11 @@ export async function authorizeVehicleAccess(
     };
   }
 
-  const isAdminUser = user.role === Role.ADMIN || user.role === 'ADMIN';
-
-  if (
-    (isAdminUser && !user.tenantId) ||
-    user.role === Role.STAFF_SECURITY ||
-    user.role === 'STAFF_SECURITY'
-  ) {
+  if (user.role === Role.STAFF_SECURITY || user.role === 'STAFF_SECURITY') {
     return { allowed: true };
   }
 
-  if (
-    (isAdminUser && user.tenantId) ||
-    user.role === Role.MANAGER ||
-    user.role === 'MANAGER'
-  ) {
+  if (user.role === Role.MANAGER || user.role === 'MANAGER') {
     const buildingId = await resolveApartmentBuildingId(vehicleApartmentId, prismaClient);
     if (!buildingId) {
       return {
@@ -608,10 +533,6 @@ export async function authorizeParkingAreaAccess(
   areaId: string,
   prismaClient: any = prisma
 ): Promise<AuthorizationResult> {
-  if (user.role === Role.ADMIN || user.role === 'ADMIN') {
-    return { allowed: true };
-  }
-
   const area = await prismaClient.parkingArea.findUnique({
     where: { id: areaId },
     select: { buildingId: true },
@@ -637,10 +558,6 @@ export async function authorizeParkingSlotAccess(
   slotId: string,
   prismaClient: any = prisma
 ): Promise<AuthorizationResult> {
-  if (user.role === Role.ADMIN || user.role === 'ADMIN') {
-    return { allowed: true };
-  }
-
   const slot = await prismaClient.parkingSlot.findUnique({
     where: { id: slotId },
     include: {

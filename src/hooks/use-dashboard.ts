@@ -17,15 +17,6 @@ export function useManagementDashboard(months: number = 6) {
   });
 }
 
-export function useAdminDashboard() {
-  return useQuery({
-    queryKey: ['admin-platform-dashboard'],
-    queryFn: () => dashboardClientService.getAdminDashboard(),
-    staleTime: 30 * 1000,
-    refetchOnWindowFocus: true,
-  });
-}
-
 export function useManagerScopedDashboard(buildingId?: string | null) {
   return useQuery({
     queryKey: ['manager-scoped-dashboard', buildingId],

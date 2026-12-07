@@ -5,7 +5,7 @@ import { apiSuccess, apiError, apiUnauthorized, apiForbidden, apiNotFound } from
 import { apartmentService } from '@/modules/apartment/apartment.service';
 import { buildingSchema } from '@/modules/apartment/apartment.schema';
 import { authorizeBuildingAccess } from '@/lib/authorization';
-import { isAdmin, isManager } from '@/lib/permissions';
+import { isManager } from '@/lib/permissions';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(
@@ -71,42 +71,11 @@ export async function PUT(
 }
 
 export async function DELETE(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  _req: NextRequest,
+  _context: { params: Promise<{ id: string }> }
 ) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session) return apiUnauthorized();
+  const session = await getServerSession(authOptions);
+  if (!session) return apiUnauthorized();
 
-    // STRICTLY ADMIN ONLY - Managers CANNOT delete buildings!
-    if (!isAdmin(session.user.role)) {
-      return apiForbidden('Chỉ Quản trị viên cấp cao (Admin) mới có quyền xóa tòa nhà');
-    }
-
-    const { id } = await params;
-
-    // Safety check: Prevent deletion if active blocks or apartments exist
-    const [apartmentCount, blockCount] = await Promise.all([
-      prisma.apartment.count({ where: { buildingId: id } }),
-      prisma.block.count({ where: { buildingId: id } }),
-    ]);
-
-    if (apartmentCount > 0 || blockCount > 0) {
-      return apiError(
-        `Không thể xóa tòa nhà vì đang tồn tại ${blockCount} khối nhà và ${apartmentCount} căn hộ liên kết. Vui lòng di chuyển hoặc xóa dữ liệu con trước.`,
-        'SAFETY_CHECK_FAILED',
-        400
-      );
-    }
-
-    await apartmentService.deleteBuilding(id, {
-      id: session.user.id,
-      email: session.user.email,
-      role: session.user.role,
-    });
-
-    return apiSuccess(null, 'Xóa tòa nhà thành công');
-  } catch (error: any) {
-    return apiError(error.message || 'Xóa tòa nhà thất bại', 'DELETE_FAILED', 400);
-  }
+  return apiForbidden('Quản lý vận hành (MANAGER) không có quyền xóa tòa nhà');
 }

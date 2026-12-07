@@ -198,7 +198,7 @@ describe('Facility Booking Module Tests', () => {
       const managerUser = { id: 'user_manager', role: 'MANAGER' };
       const booking = { id: 'bk_001', userId: 'user_resident_a' };
 
-      const canCancel = managerUser.role === 'MANAGER' || managerUser.role === 'ADMIN';
+      const canCancel = managerUser.role === 'MANAGER';
       assert.equal(canCancel, true, 'Manager has authority to cancel any booking for maintenance or safety');
     });
   });

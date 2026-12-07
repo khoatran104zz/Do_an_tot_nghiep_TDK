@@ -278,116 +278,139 @@ export class InvoiceService {
       parkingItems: Array<{ title: string; quantity: number; unitPrice: number; amount: number; note?: string }>;
     }> = [];
 
-    const result = await prisma.$transaction(async (tx) => {
-      const createdInvoices = [];
-      let skippedCount = 0;
+    const aptIds = apartmentsRes.items.map((a) => a.id);
+    if (aptIds.length === 0) {
+      return { generatedCount: 0, skippedCount: 0, billingMonth };
+    }
 
-      for (const apt of apartmentsRes.items) {
-        // Idempotency: Skip if invoice already exists for this apartment and billing month
-        const existing = await invoiceRepository.findByApartmentAndMonth(apt.id, billingMonth, tx);
-        if (existing) {
-          skippedCount++;
-          continue;
+    // Batch-fetch existing invoices & active vehicles upfront
+    const [existingInvoices, allRawVehicles] = await Promise.all([
+      prisma.invoice.findMany({
+        where: { billingMonth, apartmentId: { in: aptIds } },
+        select: { apartmentId: true },
+      }),
+      prisma.vehicle.findMany({
+        where: {
+          apartmentId: { in: aptIds },
+          status: VehicleStatus.ACTIVE,
+          createdAt: { lt: endOfMonth },
+          OR: [
+            { residentId: null },
+            { resident: { status: { not: 'MOVED_OUT' } } },
+          ],
+        },
+        include: {
+          parkingCards: {
+            where: { status: { in: ['ACTIVE', 'PENDING'] } },
+            orderBy: { createdAt: 'desc' },
+            take: 1,
+          },
+        },
+      }),
+    ]);
+
+    const existingAptIds = new Set(existingInvoices.map((inv) => inv.apartmentId));
+    const vehiclesByApt = new Map<string, typeof allRawVehicles>();
+    for (const v of allRawVehicles) {
+      const list = vehiclesByApt.get(v.apartmentId) || [];
+      list.push(v);
+      vehiclesByApt.set(v.apartmentId, list);
+    }
+
+    const createdInvoices: any[] = [];
+    let skippedCount = 0;
+
+    // Prepare invoices to create (each invoice + items nested create is atomic in Prisma)
+    const pendingCreates: Array<() => Promise<void>> = [];
+
+    for (const apt of apartmentsRes.items) {
+      // Idempotency: Skip if invoice already exists for this apartment and billing month
+      if (existingAptIds.has(apt.id)) {
+        skippedCount++;
+        continue;
+      }
+
+      const rawVehicles = vehiclesByApt.get(apt.id) || [];
+
+      // Exclude vehicles whose latest parking card expired prior to the billing month
+      const activeVehicles = rawVehicles.filter((v) => {
+        if (v.parkingCards && v.parkingCards.length > 0) {
+          const card = v.parkingCards[0];
+          if (card.expiresAt && card.expiresAt < startOfMonth) {
+            return false;
+          }
+        }
+        return true;
+      });
+
+      const items: Array<{
+        feeCategoryId?: string;
+        title: string;
+        quantity: number;
+        unitPrice: number;
+        note?: string;
+      }> = [];
+      const aptParkingAuditItems: Array<{
+        title: string;
+        quantity: number;
+        unitPrice: number;
+        amount: number;
+        note?: string;
+      }> = [];
+
+      // Calculate items based on active Fee Categories
+      for (const fee of feeCategories) {
+        let quantity = 1;
+        const unitPrice = fee.unitPrice;
+        let note = '';
+
+        if (fee.unit === 'PER_M2') {
+          quantity = apt.area;
+          note = `Diện tích ${apt.area} m²`;
+        } else if (fee.unit === 'PER_VEHICLE') {
+          // DYNAMIC CALCULATION: count active vehicles matching this fee category
+          const matchingVehicles = getMatchingVehiclesForFee(activeVehicles, fee, feeCategories);
+          quantity = matchingVehicles.length;
+
+          // Zero-Quantity Rule: Do NOT create an invoice line item if apartment has 0 matching vehicles
+          if (quantity === 0) {
+            continue;
+          }
+
+          const plates = matchingVehicles.map((v) => v.licensePlate).join(', ');
+          note = `${quantity} phương tiện: ${plates}`;
+        } else if (fee.unit === 'PER_KWH') {
+          quantity = 150; // Standard nominal unit consumption
+        } else if (fee.unit === 'PER_M3') {
+          quantity = 15; // Standard nominal unit consumption
         }
 
-        // Fetch active billable vehicles for this apartment
-        const rawVehicles = await tx.vehicle.findMany({
-          where: {
-            apartmentId: apt.id,
-            status: VehicleStatus.ACTIVE,
-            createdAt: { lt: endOfMonth },
-            OR: [
-              { residentId: null },
-              { resident: { status: { not: 'MOVED_OUT' } } },
-            ],
-          },
-          include: {
-            parkingCards: {
-              where: { status: { in: ['ACTIVE', 'PENDING'] } },
-              orderBy: { createdAt: 'desc' },
-              take: 1,
-            },
-          },
-        });
+        const lineItem = {
+          feeCategoryId: fee.id || undefined,
+          title: fee.name,
+          quantity,
+          unitPrice,
+          note: note || undefined,
+        };
 
-        // Exclude vehicles whose latest parking card expired prior to the billing month
-        const activeVehicles = rawVehicles.filter((v) => {
-          if (v.parkingCards && v.parkingCards.length > 0) {
-            const card = v.parkingCards[0];
-            if (card.expiresAt && card.expiresAt < startOfMonth) {
-              return false;
-            }
-          }
-          return true;
-        });
+        items.push(lineItem);
 
-        const items: Array<{
-          feeCategoryId?: string;
-          title: string;
-          quantity: number;
-          unitPrice: number;
-          note?: string;
-        }> = [];
-        const aptParkingAuditItems: Array<{
-          title: string;
-          quantity: number;
-          unitPrice: number;
-          amount: number;
-          note?: string;
-        }> = [];
-
-        // Calculate items based on active Fee Categories
-        for (const fee of feeCategories) {
-          let quantity = 1;
-          const unitPrice = fee.unitPrice;
-          let note = '';
-
-          if (fee.unit === 'PER_M2') {
-            quantity = apt.area;
-            note = `Diện tích ${apt.area} m²`;
-          } else if (fee.unit === 'PER_VEHICLE') {
-            // DYNAMIC CALCULATION: count active vehicles matching this fee category
-            const matchingVehicles = getMatchingVehiclesForFee(activeVehicles, fee, feeCategories);
-            quantity = matchingVehicles.length;
-
-            // Zero-Quantity Rule: Do NOT create an invoice line item if apartment has 0 matching vehicles
-            if (quantity === 0) {
-              continue;
-            }
-
-            const plates = matchingVehicles.map((v) => v.licensePlate).join(', ');
-            note = `${quantity} phương tiện: ${plates}`;
-          } else if (fee.unit === 'PER_KWH') {
-            quantity = 150; // Standard nominal unit consumption
-          } else if (fee.unit === 'PER_M3') {
-            quantity = 15; // Standard nominal unit consumption
-          }
-
-          const lineItem = {
-            feeCategoryId: fee.id || undefined,
+        if (fee.unit === 'PER_VEHICLE') {
+          aptParkingAuditItems.push({
             title: fee.name,
             quantity,
             unitPrice,
-            note: note || undefined,
-          };
-
-          items.push(lineItem);
-
-          if (fee.unit === 'PER_VEHICLE') {
-            aptParkingAuditItems.push({
-              title: fee.name,
-              quantity,
-              unitPrice,
-              amount: quantity * unitPrice,
-              note,
-            });
-          }
+            amount: quantity * unitPrice,
+            note,
+          });
         }
+      }
 
-        // Calculate total amount strictly on server side
-        const totalAmount = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
-        const invoiceCode = `INV-${billingMonth.replace('-', '')}-${apt.code}`;
+      // Calculate total amount strictly on server side
+      const totalAmount = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+      const invoiceCode = `INV-${billingMonth.replace('-', '')}-${apt.code}`;
 
+      pendingCreates.push(async () => {
         const created = await invoiceRepository.create(
           {
             apartmentId: apt.id,
@@ -396,10 +419,8 @@ export class InvoiceService {
             items,
           },
           invoiceCode,
-          totalAmount,
-          tx
+          totalAmount
         );
-
         createdInvoices.push(created);
 
         if (aptParkingAuditItems.length > 0) {
@@ -410,14 +431,20 @@ export class InvoiceService {
             parkingItems: aptParkingAuditItems,
           });
         }
-      }
+      });
+    }
 
-      return {
-        generatedCount: createdInvoices.length,
-        skippedCount,
-        billingMonth,
-      };
-    });
+    // Execute in controlled concurrent batches of 10 to avoid pooler timeouts
+    const BATCH_SIZE = 10;
+    for (let i = 0; i < pendingCreates.length; i += BATCH_SIZE) {
+      await Promise.all(pendingCreates.slice(i, i + BATCH_SIZE).map((fn) => fn()));
+    }
+
+    const result = {
+      generatedCount: createdInvoices.length,
+      skippedCount,
+      billingMonth,
+    };
 
     // Record batch generation audit log
     await auditLogService.record({

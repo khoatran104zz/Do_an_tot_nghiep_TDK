@@ -6,7 +6,7 @@ import { staffService } from '@/modules/staff/staff.service';
 import { createStaffSchema } from '@/modules/staff/staff.schema';
 import { Role, StaffShift, StaffStatus } from '@prisma/client';
 
-const ALLOWED_STAFF_MANAGERS = ['ADMIN', 'MANAGER'];
+const ALLOWED_STAFF_MANAGERS = ['MANAGER'];
 
 export async function GET(req: NextRequest) {
   try {
@@ -57,12 +57,9 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const validated = createStaffSchema.parse(body);
 
-    // Business rule: Manager CANNOT create another Manager or Admin
-    if (
-      session.user.role === 'MANAGER' &&
-      (validated.role === Role.MANAGER || (validated.role as string) === 'ADMIN')
-    ) {
-      return apiForbidden('Quản lý tòa nhà không có quyền tạo tài khoản Quản lý hoặc Quản trị viên');
+    // Business rule: Staff endpoint only provisions operational staff (cannot create ADMIN or MANAGER)
+    if (validated.role === Role.MANAGER || (validated.role as string) === 'ADMIN') {
+      return apiForbidden('Quản lý tòa nhà chỉ được phép tạo tài khoản nhân viên vận hành (Kỹ thuật, An ninh, Lễ tân)');
     }
 
     const staff = await staffService.createStaff(validated, {

@@ -5,7 +5,6 @@ import { prisma } from '../src/lib/prisma';
 import {
   hasPermission,
   can,
-  isAdmin,
   isManager,
 } from '../src/lib/permissions';
 import {
@@ -23,7 +22,6 @@ describe('Admin & Manager RBAC, Scope Enforcement & IDOR Protection Tests', () =
   let sunriseBuilding: any;
   let smartCityManager: SessionUser;
   let sunriseManager: SessionUser;
-  let adminUser: SessionUser;
   let residentUser: SessionUser;
   let smartCityApartment: any;
   let sunriseApartment: any;
@@ -51,13 +49,7 @@ describe('Admin & Manager RBAC, Scope Enforcement & IDOR Protection Tests', () =
     assert.ok(smartCityApartment, 'SmartCity apartment must exist');
     assert.ok(sunriseApartment, 'Sunrise apartment must exist');
 
-    // 3. Construct test session users
-    adminUser = {
-      id: 'admin-user-id',
-      role: Role.ADMIN,
-      email: 'admin@building.com',
-    };
-
+    // 3. Construct test session users (5-role model: no ADMIN role)
     // Manager A assigned ONLY to SMART-CITY
     smartCityManager = {
       id: 'manager-a-id',
@@ -83,22 +75,20 @@ describe('Admin & Manager RBAC, Scope Enforcement & IDOR Protection Tests', () =
   });
 
   describe('1. Role Hierarchy & Permission Matrix Checks', () => {
-    it('MUST verify role classification helpers', () => {
-      assert.equal(isAdmin(Role.ADMIN), true);
-      assert.equal(isAdmin(Role.MANAGER), false);
+    it('MUST verify role classification helpers in 5-role model', () => {
       assert.equal(isManager(Role.MANAGER), true);
-      assert.equal(isManager(Role.ADMIN), false);
+      assert.equal(isManager(Role.RESIDENT), false);
+      assert.equal(isManager(Role.STAFF_TECHNICIAN), false);
     });
 
-    it('MUST grant ADMIN wildcard permission (*)', () => {
-      assert.equal(can(Role.ADMIN, 'building:create'), true);
-      assert.equal(can(Role.ADMIN, 'building:delete'), true);
-      assert.equal(can(Role.ADMIN, 'manager:create'), true);
-      assert.equal(can(Role.ADMIN, 'access_control:manage'), true);
-      assert.equal(can(Role.ADMIN, 'system:manage'), true);
+    it('MUST deny legacy ADMIN role string completely', () => {
+      assert.equal(hasPermission('ADMIN', 'building:read'), false);
+      assert.equal(hasPermission('ADMIN', 'tenant:create'), false);
+      assert.equal(can('ADMIN', 'building:create'), false);
+      assert.equal(can('ADMIN', 'system:manage'), false);
     });
 
-    it('MUST grant MANAGER operational permissions but DENY administrative platform permissions', () => {
+    it('MUST grant MANAGER operational permissions but DENY platform admin permissions', () => {
       // Allowed operational permissions
       assert.equal(can(Role.MANAGER, 'apartment:read'), true);
       assert.equal(can(Role.MANAGER, 'apartment:update'), true);
@@ -106,8 +96,11 @@ describe('Admin & Manager RBAC, Scope Enforcement & IDOR Protection Tests', () =
       assert.equal(can(Role.MANAGER, 'resident:read'), true);
       assert.equal(can(Role.MANAGER, 'feedback:assign'), true);
       assert.equal(can(Role.MANAGER, 'building:read'), true);
+      assert.equal(can(Role.MANAGER, 'staff:delete'), true);
 
-      // STRICTLY DENIED administrative permissions
+      // STRICTLY DENIED platform administrative permissions
+      assert.equal(can(Role.MANAGER, 'tenant:create'), false, 'MANAGER cannot create tenants');
+      assert.equal(can(Role.MANAGER, 'tenant:delete'), false, 'MANAGER cannot delete tenants');
       assert.equal(can(Role.MANAGER, 'building:create'), false, 'MANAGER cannot create buildings');
       assert.equal(can(Role.MANAGER, 'building:delete'), false, 'MANAGER cannot delete buildings');
       assert.equal(can(Role.MANAGER, 'manager:create'), false, 'MANAGER cannot create managers');
@@ -118,13 +111,6 @@ describe('Admin & Manager RBAC, Scope Enforcement & IDOR Protection Tests', () =
   });
 
   describe('2. Building Scope Authorization', () => {
-    it('MUST ALLOW ADMIN to access any building', async () => {
-      const checkA = await authorizeBuildingAccess(adminUser, masterBuilding.id);
-      const checkB = await authorizeBuildingAccess(adminUser, sunriseBuilding.id);
-
-      assert.equal(checkA.allowed, true);
-      assert.equal(checkB.allowed, true);
-    });
 
     it('MUST ALLOW MANAGER to access their ASSIGNED building', async () => {
       const check = await authorizeBuildingAccess(smartCityManager, masterBuilding.id);
@@ -139,14 +125,6 @@ describe('Admin & Manager RBAC, Scope Enforcement & IDOR Protection Tests', () =
   });
 
   describe('3. IDOR Prevention: Apartment Access', () => {
-    it('MUST ALLOW ADMIN to access any apartment across any building', async () => {
-      const checkA = await authorizeApartmentAccess(adminUser, smartCityApartment.id);
-      const checkB = await authorizeApartmentAccess(adminUser, sunriseApartment.id);
-
-      assert.equal(checkA.allowed, true);
-      assert.equal(checkB.allowed, true);
-    });
-
     it('MUST ALLOW Manager A to access apartment in Building A (SmartCity)', async () => {
       const check = await authorizeApartmentAccess(smartCityManager, smartCityApartment.id);
       assert.equal(check.allowed, true);

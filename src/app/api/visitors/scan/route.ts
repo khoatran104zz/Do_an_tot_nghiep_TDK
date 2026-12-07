@@ -5,7 +5,7 @@ import { apiSuccess, apiError, apiUnauthorized, apiForbidden } from '@/lib/api-r
 import { visitorService } from '@/modules/visitor/visitor.service';
 import { scanVisitorPassSchema } from '@/modules/visitor/visitor.schema';
 
-const ALLOWED_SCAN_ROLES = ['ADMIN', 'MANAGER', 'STAFF_SECURITY', 'STAFF_RECEPTIONIST'];
+const ALLOWED_SCAN_ROLES = ['MANAGER', 'STAFF_SECURITY', 'STAFF_RECEPTIONIST'];
 
 export async function POST(req: NextRequest) {
   try {

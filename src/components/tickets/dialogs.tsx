@@ -56,7 +56,7 @@ export function AssignmentDialog({ isOpen, onClose, onSubmit, isLoading }: Assig
                 <option value="">-- Chọn nhân viên kỹ thuật --</option>
                 {staffList?.data?.map((staff: any) => (
                   <option key={staff.id} value={staff.id}>
-                    {staff.fullName} ({staff.role === 'ADMIN' ? 'Ban quản trị' : 'Kỹ thuật viên / QL'})
+                    {staff.fullName} (Kỹ thuật viên / QL)
                   </option>
                 ))}
               </select>

@@ -136,8 +136,6 @@ export type Permission =
  * Mapping of Roles to Granted Permissions
  */
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
-  ADMIN: ['*'],
-
   MANAGER: [
     // Building (Scoped to assigned)
     'building:read',
@@ -157,10 +155,11 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'contract:create',
     'contract:update',
     'contract:delete',
-    // Staff (Scoped operational staff only)
+    // Staff (Scoped operational staff within assigned buildings/tenant)
     'staff:read',
     'staff:create',
     'staff:update',
+    'staff:delete',
     // Financial
     'fee:read',
     'fee:manage',
@@ -289,31 +288,18 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   ],
 };
 
-const PLATFORM_ONLY_PERMISSIONS: Permission[] = [
-  'tenant:create',
-  'tenant:delete',
-  'system:manage',
-];
-
 /**
- * Check if a given role has a specific permission.
- * When tenantId is provided for an ADMIN, platform-only permissions are restricted.
+ * Check if a given role has a specific permission in the 5-role RBAC model.
  */
 export function hasPermission(
   role: Role | string | undefined | null,
-  permission: Permission,
-  tenantId?: string | null
+  permission: Permission
 ): boolean {
   if (!role) return false;
   const roleEnum = role as Role;
   const permissions = ROLE_PERMISSIONS[roleEnum];
   if (!permissions) return false;
 
-  if (roleEnum === Role.ADMIN && tenantId && PLATFORM_ONLY_PERMISSIONS.includes(permission)) {
-    return false;
-  }
-
-  // Wildcard superuser check
   if (permissions.includes('*')) return true;
 
   return permissions.includes(permission);
@@ -324,53 +310,20 @@ export function hasPermission(
  */
 export function hasAnyPermission(
   role: Role | string | undefined | null,
-  permissions: Permission[],
-  tenantId?: string | null
+  permissions: Permission[]
 ): boolean {
   if (!role) return false;
-  return permissions.some((p) => hasPermission(role, p, tenantId));
-}
-
-type RoleInput =
-  | Role
-  | string
-  | { role?: Role | string | null; tenantId?: string | null }
-  | undefined
-  | null;
-
-function extractRoleAndTenant(input: RoleInput, explicitTenantId?: string | null) {
-  if (input && typeof input === 'object') {
-    return { role: input.role, tenantId: input.tenantId ?? null };
-  }
-  return { role: input, tenantId: explicitTenantId ?? null };
+  return permissions.some((p) => hasPermission(role, p));
 }
 
 /**
- * Role category helper functions for clean business logic
+ * Role category & domain capability helpers (5-Role RBAC Model)
  */
-export const isAdmin = (role: Role | string | undefined | null): boolean =>
-  role === Role.ADMIN || role === 'ADMIN';
-
-export const isPlatformAdmin = (
-  input: RoleInput,
-  explicitTenantId?: string | null
-): boolean => {
-  const { role, tenantId } = extractRoleAndTenant(input, explicitTenantId);
-  return isAdmin(role) && !tenantId;
-};
-
-export const isTenantAdmin = (
-  input: RoleInput,
-  explicitTenantId?: string | null
-): boolean => {
-  const { role, tenantId } = extractRoleAndTenant(input, explicitTenantId);
-  return isAdmin(role) && !!tenantId;
-};
-
-export const isSuperAdmin = isPlatformAdmin;
+export const isManager = (role: Role | string | undefined | null): boolean =>
+  role === Role.MANAGER || role === 'MANAGER';
 
 export const isManagementRole = (role: Role | string | undefined | null): boolean =>
-  isAdmin(role) || role === Role.MANAGER || role === 'MANAGER';
+  isManager(role);
 
 export const isStaffRole = (role: Role | string | undefined | null): boolean =>
   role === Role.STAFF_TECHNICIAN ||
@@ -384,22 +337,33 @@ export const isResidentRole = (role: Role | string | undefined | null): boolean 
   role === Role.RESIDENT || role === 'RESIDENT';
 
 export const isFinancialRole = (role: Role | string | undefined | null): boolean =>
-  isAdmin(role) || role === Role.MANAGER || role === 'MANAGER';
+  isManager(role);
 
 export const isTechnicalRole = (role: Role | string | undefined | null): boolean =>
-  isAdmin(role) || role === Role.MANAGER || role === 'MANAGER' || role === Role.STAFF_TECHNICIAN || role === 'STAFF_TECHNICIAN';
+  isManager(role) || role === Role.STAFF_TECHNICIAN || role === 'STAFF_TECHNICIAN';
 
 export const isSecurityRole = (role: Role | string | undefined | null): boolean =>
-  isAdmin(role) || role === Role.MANAGER || role === 'MANAGER' || role === Role.STAFF_SECURITY || role === 'STAFF_SECURITY';
+  isManager(role) || role === Role.STAFF_SECURITY || role === 'STAFF_SECURITY';
 
 export const isReceptionistRole = (role: Role | string | undefined | null): boolean =>
-  isAdmin(role) || role === Role.MANAGER || role === 'MANAGER' || role === Role.STAFF_RECEPTIONIST || role === 'STAFF_RECEPTIONIST';
+  isManager(role) || role === Role.STAFF_RECEPTIONIST || role === 'STAFF_RECEPTIONIST';
 
-export const isManager = (role: Role | string | undefined | null): boolean =>
-  role === Role.MANAGER || role === 'MANAGER';
+// Explicit business capability guards
+export const canManageProperty = (role: Role | string | undefined | null): boolean => isManager(role);
+export const canManageResidents = (role: Role | string | undefined | null): boolean => isManager(role);
+export const canManageInvoices = (role: Role | string | undefined | null): boolean => isManager(role);
+export const canApproveVehicles = (role: Role | string | undefined | null): boolean => isManager(role);
+export const canAssignWorkOrders = (role: Role | string | undefined | null): boolean => isManager(role);
+export const canUpdateAssignedTicket = (role: Role | string | undefined | null): boolean =>
+  isManager(role) || role === Role.STAFF_TECHNICIAN || role === 'STAFF_TECHNICIAN';
+export const canVerifyVisitorPass = (role: Role | string | undefined | null): boolean =>
+  isManager(role) || role === Role.STAFF_SECURITY || role === 'STAFF_SECURITY';
+export const canManageParcels = (role: Role | string | undefined | null): boolean =>
+  isManager(role) || role === Role.STAFF_RECEPTIONIST || role === 'STAFF_RECEPTIONIST';
+export const canAccessResidentPortal = (role: Role | string | undefined | null): boolean =>
+  isResidentRole(role);
 
 export const can = (
   role: Role | string | undefined | null,
-  permission: Permission,
-  tenantId?: string | null
-): boolean => hasPermission(role, permission, tenantId);
+  permission: Permission
+): boolean => hasPermission(role, permission);

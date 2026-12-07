@@ -3,10 +3,9 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { apiSuccess, apiError, apiUnauthorized, apiForbidden } from '@/lib/api-response';
 import { prisma } from '@/lib/prisma';
-import { isAdmin, isPlatformAdmin, isTenantAdmin } from '@/lib/permissions';
+import { isManager } from '@/lib/permissions';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
-import { Role } from '@prisma/client';
 
 const createManagerSchema = z.object({
   email: z.string().email('Email không đúng định dạng'),
@@ -24,26 +23,16 @@ export async function GET(req: NextRequest) {
 
     const user = session.user;
 
-    // STRICTLY ADMIN ONLY
-    if (!isAdmin(user.role)) {
-      return apiForbidden('Chỉ Quản trị viên (Admin) mới có quyền quản lý danh sách Manager');
+    // STRICTLY MANAGER ONLY (Scoped to own tenant)
+    if (!isManager(user.role)) {
+      return apiForbidden('Chỉ Quản lý vận hành (Manager) mới có quyền quản lý danh sách nhân sự quản lý');
     }
 
-    const whereClause: any = { role: 'MANAGER' };
-
-    // Tenant Admin only sees managers of their own tenant
-    if (isTenantAdmin(user.role) || (user.role === Role.ADMIN && user.tenantId)) {
-      if (!user.tenantId) {
-        return apiForbidden('Tài khoản chưa được liên kết với tổ hợp');
-      }
-      whereClause.tenantId = user.tenantId;
-    } else if (isPlatformAdmin(user.role)) {
-      const { searchParams } = new URL(req.url);
-      const queryTenantId = searchParams.get('tenantId');
-      if (queryTenantId) {
-        whereClause.tenantId = queryTenantId;
-      }
+    if (!user.tenantId) {
+      return apiForbidden('Tài khoản chưa được liên kết với tổ hợp');
     }
+
+    const whereClause: any = { role: 'MANAGER', tenantId: user.tenantId };
 
     const managers = await prisma.user.findMany({
       where: whereClause,
@@ -100,27 +89,19 @@ export async function POST(req: NextRequest) {
 
     const user = session.user;
 
-    // STRICTLY ADMIN ONLY
-    if (!isAdmin(user.role)) {
-      return apiForbidden('Chỉ Quản trị viên (Admin) mới có quyền tạo tài khoản Manager');
+    // STRICTLY MANAGER ONLY (Scoped to own tenant)
+    if (!isManager(user.role)) {
+      return apiForbidden('Chỉ Quản lý vận hành (Manager) mới có quyền tạo tài khoản Manager');
+    }
+
+    if (!user.tenantId) {
+      return apiForbidden('Tài khoản quản lý chưa được liên kết với tổ hợp');
     }
 
     const body = await req.json();
     const validated = createManagerSchema.parse(body);
 
-    let targetTenantId = user.tenantId;
-
-    if (isTenantAdmin(user.role) || (user.role === Role.ADMIN && user.tenantId)) {
-      if (!user.tenantId) {
-        return apiForbidden('Tài khoản quản trị chưa được liên kết với tổ hợp');
-      }
-      targetTenantId = user.tenantId;
-    } else if (isPlatformAdmin(user.role)) {
-      if (!validated.tenantId) {
-        return apiError('Vui lòng chỉ định tổ hợp (tenantId) cho tài khoản Manager', 'MISSING_TENANT_ID', 400);
-      }
-      targetTenantId = validated.tenantId;
-    }
+    const targetTenantId = user.tenantId;
 
     // Verify building assignment belongs strictly to targetTenantId
     if (validated.buildingIds && validated.buildingIds.length > 0) {

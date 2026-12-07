@@ -14,8 +14,7 @@ test('Parcel Management Module Test Suite', async (t) => {
 
   const receptionistUser =
     (await prisma.user.findFirst({ where: { role: Role.STAFF_RECEPTIONIST } })) ||
-    (await prisma.user.findFirst({ where: { role: Role.MANAGER } })) ||
-    (await prisma.user.findFirst({ where: { role: Role.ADMIN } }));
+    (await prisma.user.findFirst({ where: { role: Role.MANAGER } }));
   assert.ok(receptionistUser, 'Cần có tài khoản Lễ tân hoặc Quản lý');
 
   let testParcelId = '';

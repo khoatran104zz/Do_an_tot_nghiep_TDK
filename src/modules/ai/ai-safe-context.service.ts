@@ -174,8 +174,8 @@ export class AISafeContextService {
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
 
-    // 2. ADMIN & MANAGER: Aggregate operational stats
-    if (effectiveRole === 'ADMIN' || effectiveRole === 'MANAGER') {
+    // 2. MANAGER: Aggregate operational stats
+    if (effectiveRole === 'MANAGER') {
       const [
         totalApts,
         occupiedApts,

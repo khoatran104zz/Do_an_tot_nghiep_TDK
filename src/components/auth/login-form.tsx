@@ -26,7 +26,6 @@ import { cn } from '@/lib/utils';
 export type UserRole =
   | 'RESIDENT'
   | 'MANAGER'
-  | 'ADMIN'
   | 'STAFF_TECHNICIAN'
   | 'STAFF_SECURITY'
   | 'STAFF_RECEPTIONIST';
@@ -86,24 +85,6 @@ const DEMO_ROLES: RoleOption[] = [
     passwordDefault: 'reception123',
     name: 'Phạm Thu Trang (Lễ tân sảnh)',
     destination: '/parcels',
-  },
-  {
-    role: 'ADMIN',
-    label: 'Admin Tổ hợp',
-    badge: 'SmartCity Corp',
-    email: 'admin.smartcity@building.com',
-    passwordDefault: 'admin123',
-    name: 'Trưởng Ban Quản Trị SmartCity',
-    destination: '/dashboard',
-  },
-  {
-    role: 'ADMIN',
-    label: 'Super Admin',
-    badge: 'Toàn hệ thống',
-    email: 'admin@building.com',
-    passwordDefault: 'admin123',
-    name: 'Quản trị viên Hệ thống',
-    destination: '/dashboard',
   },
 ];
 
@@ -211,10 +192,9 @@ export function LoginForm({ onRoleChange, className }: LoginFormProps) {
           <span className="text-[10px] text-slate-400 font-mono">1-Click Login</span>
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5">
-          {DEMO_ROLES.map((opt, idx) => {
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+          {DEMO_ROLES.map((opt) => {
             const isSelected = selectedEmail === opt.email;
-            const isPlatformSuperAdmin = opt.email === 'admin@building.com';
             return (
               <button
                 key={opt.email}
@@ -222,7 +202,6 @@ export function LoginForm({ onRoleChange, className }: LoginFormProps) {
                 onClick={() => handleSelectDemoRole(opt)}
                 className={cn(
                   'px-2 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex flex-col items-center justify-center text-center',
-                  isPlatformSuperAdmin && idx === DEMO_ROLES.length - 1 && 'col-span-3 flex-row gap-2 py-2',
                   isSelected
                     ? 'bg-[#0F6B4F] text-white shadow-sm shadow-[#0F6B4F]/30 scale-[1.01]'
                     : 'bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-[#E8F5ED]/60 dark:hover:bg-slate-800 hover:text-[#0F6B4F]'
@@ -235,7 +214,7 @@ export function LoginForm({ onRoleChange, className }: LoginFormProps) {
                     isSelected ? 'text-emerald-100' : 'text-slate-400'
                   )}
                 >
-                  {isPlatformSuperAdmin ? `• ${opt.badge} (${opt.email})` : opt.badge}
+                  {opt.badge}
                 </span>
               </button>
             );

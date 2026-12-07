@@ -123,7 +123,7 @@ export default function AccessControlPage() {
               Phân quyền & Kiểm soát Truy cập (RBAC)
             </h1>
             <Badge variant="outline" className="bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 font-bold border-blue-200">
-              Admin Only
+              Manager Scoped
             </Badge>
           </div>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
@@ -410,7 +410,7 @@ export default function AccessControlPage() {
             <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
               <CardTitle className="text-base font-bold">Ma trận quyền hạn chi tiết (Permission Breakdown)</CardTitle>
               <CardDescription className="text-xs">
-                So sánh quyền giữa ADMIN (Quản trị toàn hệ thống) và MANAGER (Vận hành tòa nhà phân công).
+                Ma trận phân quyền nghiệp vụ theo mô hình 5 vai trò (MANAGER, STAFF_TECHNICIAN, STAFF_SECURITY, STAFF_RECEPTIONIST, RESIDENT).
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
@@ -419,34 +419,25 @@ export default function AccessControlPage() {
                   <thead className="bg-slate-50 dark:bg-slate-800/50 text-slate-400 font-bold uppercase text-[10px]">
                     <tr>
                       <th className="px-4 py-3">Phân hệ / Chức năng</th>
-                      <th className="px-4 py-3 text-center">ADMIN</th>
                       <th className="px-4 py-3 text-center">MANAGER</th>
                       <th className="px-4 py-3">Phạm vi áp dụng (Scope Enforcement)</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {[
-                      { module: 'Tạo / Xóa Tòa nhà (Buildings)', admin: true, manager: false, note: 'Chỉ Admin được tạo hoặc xóa tòa nhà' },
-                      { module: 'Cập nhật thông tin Tòa nhà', admin: true, manager: true, note: 'Manager chỉ sửa thông tin vận hành trong tòa nhà được gán' },
-                      { module: 'Tạo tài khoản Manager & Phân công', admin: true, manager: false, note: 'Manager không được tự tạo Manager hoặc phân công tòa nhà khác' },
-                      { module: 'Quản lý Căn hộ / Block / Tầng', admin: true, manager: true, note: 'Manager chỉ quản lý các tầng và căn hộ thuộc tòa nhà phân công' },
-                      { module: 'Quản lý Cư dân & Hợp đồng', admin: true, manager: true, note: 'Manager chỉ quản lý cư dân và hợp đồng thuộc tòa nhà phân công' },
-                      { module: 'Lập & Thu Hóa đơn (Invoices)', admin: true, manager: true, note: 'Manager chỉ lập và quản lý hóa đơn trong tòa nhà phân công' },
-                      { module: 'Bảo trì sự cố & Phân công kỹ thuật', admin: true, manager: true, note: 'Manager tiếp nhận và điều phối kỹ thuật viên tòa nhà' },
-                      { module: 'Tạo nhân viên vận hành (Kỹ thuật/Bảo vệ/Lễ tân)', admin: true, manager: true, note: 'Manager được tạo nhân sự vận hành phục vụ tòa nhà' },
-                      { module: 'Truy cập Phân quyền RBAC (/settings/access-control)', admin: true, manager: false, note: 'Chặn hoàn toàn Manager ở cả Middleware và API (403 Forbidden)' },
-                      { module: 'Báo cáo toàn hệ thống đa tòa nhà', admin: true, manager: false, note: 'Admin xem tổng thể, Manager chỉ xem báo cáo tòa nhà gán' },
+                      { module: 'Tạo / Xóa Tenant & Tòa nhà ở cấp nền tảng', manager: false, note: 'Bị cấm tuyệt đối — Manager chỉ vận hành trong Tenant/Building được phân công' },
+                      { module: 'Cập nhật thông tin Tòa nhà được phân công', manager: true, note: 'Manager chỉ sửa thông tin vận hành trong tòa nhà được gán' },
+                      { module: 'Quản lý tài khoản & phân công trong Tổ hợp', manager: true, note: 'Manager chỉ quản lý nhân sự trong phạm vi Tenant/Building của mình' },
+                      { module: 'Quản lý Căn hộ / Block / Tầng', manager: true, note: 'Manager chỉ quản lý các tầng và căn hộ thuộc tòa nhà phân công' },
+                      { module: 'Quản lý Cư dân & Hợp đồng', manager: true, note: 'Manager chỉ quản lý cư dân và hợp đồng thuộc tòa nhà phân công' },
+                      { module: 'Lập & Thu Hóa đơn (Invoices)', manager: true, note: 'Manager chỉ lập và quản lý hóa đơn trong tòa nhà phân công' },
+                      { module: 'Bảo trì sự cố & Phân công kỹ thuật', manager: true, note: 'Manager tiếp nhận và điều phối kỹ thuật viên tòa nhà' },
+                      { module: 'Tạo nhân viên vận hành (Kỹ thuật/Bảo vệ/Lễ tân)', manager: true, note: 'Manager được tạo nhân sự vận hành phục vụ tòa nhà' },
+                      { module: 'Truy cập dữ liệu của Tenant / Tòa nhà khác', manager: false, note: 'Chặn hoàn toàn ở API và Authorization Guard (403 Forbidden)' },
                     ].map((row, idx) => (
                       <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
                         <td className="px-4 py-3 font-semibold text-slate-800 dark:text-slate-200">
                           {row.module}
-                        </td>
-                        <td className="px-4 py-3 text-center">
-                          {row.admin ? (
-                            <span className="text-emerald-600 font-bold">✅ Có</span>
-                          ) : (
-                            <span className="text-slate-400 font-bold">❌ Không</span>
-                          )}
                         </td>
                         <td className="px-4 py-3 text-center">
                           {row.manager ? (

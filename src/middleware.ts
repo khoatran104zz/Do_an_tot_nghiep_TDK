@@ -81,7 +81,6 @@ export async function middleware(req: NextRequest) {
   }
 
   const role = token.role as string;
-  const tenantId = token.tenantId as string | null | undefined;
 
   // 3. Resident role boundary: Resident cannot access any manager route
   if (role === 'RESIDENT') {
@@ -98,35 +97,27 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(new URL('/dashboard', req.url));
   }
 
-  // 5. Platform Admin-only Routes Guard (/admin/**): ADMIN without tenantId
-  const isAdminRole = role === 'ADMIN';
-  const isPlatformAdminRole = isAdminRole && !tenantId;
-  const isPlatformAdminOnlyRoute = pathname.startsWith('/admin');
-  if (isPlatformAdminOnlyRoute && !isPlatformAdminRole) {
+  // 5. Legacy /admin/** routes removed in 5-role model -> redirect to /dashboard
+  if (pathname.startsWith('/admin')) {
     return NextResponse.redirect(new URL('/dashboard', req.url));
   }
 
-  // 5.1 Access Control & Admin-only Routes Guard
-  const isAdminOnlyRoute =
+  // 5.1 Access Control & Manager-only Routes Guard
+  const isManagerOnlyRoute =
     pathname.startsWith('/settings/access-control') ||
     pathname.startsWith('/managers');
 
-  if (isAdminOnlyRoute && !isAdminRole) {
+  if (isManagerOnlyRoute && role !== 'MANAGER') {
     return NextResponse.redirect(new URL('/dashboard', req.url));
   }
 
-  // 5.2 ADMIN (Platform or Tenant scoped) has access to management routes
-  if (isAdminRole) {
-    return NextResponse.next();
-  }
-
-  // 5.3 MANAGER has operational access
+  // 5.2 MANAGER has operational access within assigned buildings
   if (role === 'MANAGER') {
     return NextResponse.next();
   }
 
   // 6. Granular Operational Staff Access Control
-  // Financial Routes (/invoices, /fees, /payments): Strictly ADMIN and MANAGER only
+  // Financial Routes (/invoices, /fees, /payments): Strictly MANAGER only
   if (isFinancialRoute) {
     return NextResponse.redirect(new URL('/dashboard', req.url));
   }

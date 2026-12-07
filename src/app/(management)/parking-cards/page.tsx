@@ -50,7 +50,7 @@ function ParkingCardsContent() {
   const { selectedBuildingId } = useBuildingContext();
   const { data: session } = useSession();
   const userRole = (session?.user as any)?.role || 'MANAGER';
-  const canManage = userRole === 'ADMIN' || userRole === 'MANAGER';
+  const canManage = userRole === 'MANAGER';
 
   // Filters & Search
   const [search, setSearch] = useState('');
@@ -376,8 +376,8 @@ function ParkingCardsContent() {
               </Button>
             )}
 
-            {/* Delete (Admin only) */}
-            {userRole === 'ADMIN' && (
+            {/* Delete (Manager only) */}
+            {canManage && (
               <Button
                 variant="ghost"
                 size="icon-sm"

@@ -46,24 +46,42 @@ import { toast } from 'sonner';
 
 export default function ManagementParkingPage() {
   const { data: session } = useSession();
-  const { selectedBuildingId } = useBuildingContext();
+  const { selectedBuildingId, setSelectedBuildingId, buildings } = useBuildingContext();
   const [activeTab, setActiveTab] = useState<'MAP' | 'REQUESTS' | 'LIST' | 'ANALYTICS'>('MAP');
 
-  // Queries
-  const { data: areasRes } = useParkingAreas({ buildingId: selectedBuildingId || undefined });
+  // Parking map must always be scoped to a concrete building (avoid mixing areas across buildings)
+  const effectiveBuildingId = useMemo(() => {
+    if (selectedBuildingId && buildings.some((b) => b.id === selectedBuildingId)) {
+      return selectedBuildingId;
+    }
+    return buildings[0]?.id || undefined;
+  }, [selectedBuildingId, buildings]);
+
+  const currentBuilding = useMemo(
+    () => buildings.find((b) => b.id === effectiveBuildingId) || null,
+    [buildings, effectiveBuildingId]
+  );
+
+  // Queries scoped strictly to effectiveBuildingId
+  const { data: areasRes } = useParkingAreas({ buildingId: effectiveBuildingId });
   const areas = areasRes?.data || [];
 
   const [selectedAreaId, setSelectedAreaId] = useState<string>('');
-  const activeAreaId = selectedAreaId || (areas.length > 0 ? areas[0].id : '');
+  const activeAreaId = useMemo(() => {
+    if (selectedAreaId && areas.some((a: any) => a.id === selectedAreaId)) {
+      return selectedAreaId;
+    }
+    return areas.length > 0 ? areas[0].id : '';
+  }, [areas, selectedAreaId]);
 
   const { data: areaDetailRes } = useParkingArea(activeAreaId);
   const activeArea = areaDetailRes?.data;
 
-  const { data: occupancyRes } = useParkingOccupancy(selectedBuildingId || undefined);
+  const { data: occupancyRes } = useParkingOccupancy(effectiveBuildingId);
   const occupancy = occupancyRes?.data;
 
   const { data: requestsRes, refetch: refetchRequests } = useParkingRequests({
-    buildingId: selectedBuildingId || undefined,
+    buildingId: effectiveBuildingId,
   });
   const requests = requestsRes?.data || [];
 
@@ -71,7 +89,7 @@ export default function ManagementParkingPage() {
   const [slotSearch, setSlotSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const { data: slotsRes } = useParkingSlots({
-    buildingId: selectedBuildingId || undefined,
+    buildingId: effectiveBuildingId,
     areaId: activeAreaId || undefined,
     status: (statusFilter as any) || undefined,
     search: slotSearch || undefined,
@@ -192,67 +210,96 @@ export default function ManagementParkingPage() {
         description="Giám sát công suất bãi đỗ thời gian thực, điều phối ô đỗ xe và duyệt yêu cầu cư dân"
       />
 
-      {/* Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border pb-2 text-sm font-medium">
-        <button
-          onClick={() => setActiveTab('MAP')}
-          className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === 'MAP'
-              ? 'bg-[#0F6B4F] text-white font-semibold shadow-sm'
-              : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-          }`}
-        >
-          <Compass className="w-4 h-4" />
-          <span>Sơ Đồ Vận Hành</span>
-        </button>
+      {/* Navigation Tabs & Building Selector */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-border pb-3">
+        <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
+          <button
+            onClick={() => setActiveTab('MAP')}
+            className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
+              activeTab === 'MAP'
+                ? 'bg-[#0F6B4F] text-white font-semibold shadow-sm'
+                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+            }`}
+          >
+            <Compass className="w-4 h-4" />
+            <span>Sơ Đồ Vận Hành</span>
+          </button>
 
-        <button
-          onClick={() => setActiveTab('REQUESTS')}
-          className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === 'REQUESTS'
-              ? 'bg-[#0F6B4F] text-white font-semibold shadow-sm'
-              : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-          }`}
-        >
-          <FileClock className="w-4 h-4" />
-          <span>Duyệt Đăng Ký</span>
-          {pendingRequests.length > 0 && (
-            <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-500 text-white">
-              {pendingRequests.length}
+          <button
+            onClick={() => setActiveTab('REQUESTS')}
+            className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
+              activeTab === 'REQUESTS'
+                ? 'bg-[#0F6B4F] text-white font-semibold shadow-sm'
+                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+            }`}
+          >
+            <FileClock className="w-4 h-4" />
+            <span>Duyệt Đăng Ký</span>
+            {pendingRequests.length > 0 && (
+              <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-500 text-white">
+                {pendingRequests.length}
+              </span>
+            )}
+          </button>
+
+          <button
+            onClick={() => setActiveTab('LIST')}
+            className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
+              activeTab === 'LIST'
+                ? 'bg-[#0F6B4F] text-white font-semibold shadow-sm'
+                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+            }`}
+          >
+            <ListFilter className="w-4 h-4" />
+            <span>Danh Sách Chỗ Đỗ</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('ANALYTICS')}
+            className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
+              activeTab === 'ANALYTICS'
+                ? 'bg-[#0F6B4F] text-white font-semibold shadow-sm'
+                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+            }`}
+          >
+            <BarChart3 className="w-4 h-4" />
+            <span>Báo Cáo & Phân Tích</span>
+          </button>
+        </div>
+
+        {/* Building Selector */}
+        {buildings.length > 0 && (
+          <div className="flex items-center gap-2 bg-card border border-border rounded-xl px-3 py-1.5 shrink-0">
+            <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap">
+              🏢 Tòa nhà:
             </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => setActiveTab('LIST')}
-          className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === 'LIST'
-              ? 'bg-[#0F6B4F] text-white font-semibold shadow-sm'
-              : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-          }`}
-        >
-          <ListFilter className="w-4 h-4" />
-          <span>Danh Sách Chỗ Đỗ</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('ANALYTICS')}
-          className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === 'ANALYTICS'
-              ? 'bg-[#0F6B4F] text-white font-semibold shadow-sm'
-              : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-          }`}
-        >
-          <BarChart3 className="w-4 h-4" />
-          <span>Báo Cáo & Phân Tích</span>
-        </button>
+            <select
+              value={effectiveBuildingId || ''}
+              onChange={(e) => {
+                const nextBuildingId = e.target.value;
+                setSelectedAreaId('');
+                setSelectedBuildingId(nextBuildingId || null);
+              }}
+              className="text-xs font-bold bg-transparent text-foreground focus:outline-none cursor-pointer pr-2"
+            >
+              {buildings.map((b) => (
+                <option key={b.id} value={b.id} className="bg-card text-foreground">
+                  {b.name} ({b.code})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       {/* TAB 1: MANAGER PARKING MAP */}
       {activeTab === 'MAP' && (
         <div className="space-y-4">
           <ParkingLotMap
-            areaName={activeArea?.name || 'Tầng hầm B1'}
+            areaName={
+              activeArea?.name ||
+              (currentBuilding ? `Bãi xe ${currentBuilding.name}` : 'Tầng hầm B1')
+            }
             areaCode={activeArea?.code || 'B1'}
             floor={activeArea?.floor ?? -1}
             slots={currentSlots}

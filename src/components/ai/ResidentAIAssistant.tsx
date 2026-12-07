@@ -62,19 +62,6 @@ interface RoleAIConfig {
 }
 
 const ROLE_AI_CONFIGS: Record<string, RoleAIConfig> = {
-  ADMIN: {
-    title: 'K-Home AI Assistant',
-    subtitle: 'Điều hành & Vận hành 24/7',
-    badge: 'Super Admin',
-    welcomeMessage:
-      'Xin chào Quản trị viên! Tôi là K-Home AI Assistant. Tôi có thể cung cấp nhanh báo cáo vận hành bãi đỗ xe, tổng công nợ chưa thu, các sự cố kỹ thuật và cảnh báo vận hành. Bạn cần hỗ trợ thông tin nào?',
-    quickPrompts: [
-      { label: '🅿️ Tình hình bãi đỗ xe', query: 'Báo cáo tình hình bãi xe tòa nhà hôm nay', icon: Car },
-      { label: '📊 Tổng quan hôm nay', query: 'Báo cáo tổng quan tình hình vận hành hôm nay', icon: BarChart3 },
-      { label: '💰 Công nợ chưa thu', query: 'Tình hình công nợ và hóa đơn chưa thu thế nào?', icon: CreditCard },
-      { label: '🛠️ Sự cố chờ xử lý', query: 'Có bao nhiêu sự cố kỹ thuật đang chờ xử lý?', icon: Wrench },
-    ],
-  },
   MANAGER: {
     title: 'K-Home AI Assistant',
     subtitle: 'Ban Quản Lý Tòa Nhà 24/7',

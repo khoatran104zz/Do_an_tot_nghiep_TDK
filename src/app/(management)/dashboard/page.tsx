@@ -1129,10 +1129,6 @@ export default function SmartApartmentOperationsDashboard() {
     );
   }
 
-  if (user?.role === 'ADMIN') {
-    return <AdminDashboardView />;
-  }
-
   if (user?.role === 'MANAGER') {
     return <ManagerDashboardView />;
   }

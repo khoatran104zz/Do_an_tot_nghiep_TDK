@@ -92,11 +92,11 @@ describe('Staff Management Module Tests', () => {
   });
 
   describe('3. Role-Based Access Control (RBAC) Boundaries for Staff Management', () => {
-    const ALLOWED_STAFF_MANAGERS = ['ADMIN', 'MANAGER'];
+    const ALLOWED_STAFF_MANAGERS = ['MANAGER'];
 
-    it('MUST ALLOW ADMIN and MANAGER to manage staff', () => {
-      assert.equal(ALLOWED_STAFF_MANAGERS.includes('ADMIN'), true);
+    it('MUST ALLOW MANAGER to manage staff', () => {
       assert.equal(ALLOWED_STAFF_MANAGERS.includes('MANAGER'), true);
+      assert.equal(ALLOWED_STAFF_MANAGERS.includes('ADMIN'), false);
     });
 
     it('MUST DENY operational staff (TECHNICIAN, SECURITY, RECEPTIONIST) from managing staff', () => {

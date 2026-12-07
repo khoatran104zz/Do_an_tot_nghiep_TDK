@@ -5,7 +5,7 @@ import { apiSuccess, apiError, apiUnauthorized, apiForbidden } from '@/lib/api-r
 import { assetService } from '@/modules/asset/asset.service';
 import { getUserAssignedBuildingIds } from '@/lib/building-scope';
 
-const ALLOWED_VIEW_ROLES = ['ADMIN', 'MANAGER', 'STAFF_TECHNICIAN'];
+const ALLOWED_VIEW_ROLES = ['MANAGER', 'STAFF_TECHNICIAN'];
 
 export async function GET(req: NextRequest) {
   try {

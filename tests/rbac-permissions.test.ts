@@ -19,9 +19,22 @@ import {
 } from '../src/lib/authorization';
 
 describe('Role-Based Access Control (RBAC) & Permission Abstraction Tests', () => {
-  describe('1. Role Hierarchy & Classification Helpers', () => {
+  describe('1. Role Hierarchy & Classification Helpers (Strict 5-Role Model)', () => {
+    it('MUST contain strictly 5 roles and NO ADMIN role in Prisma Role enum', () => {
+      const roles = Object.values(Role);
+      assert.equal(roles.length, 5);
+      assert.deepEqual(roles.sort(), [
+        'MANAGER',
+        'RESIDENT',
+        'STAFF_RECEPTIONIST',
+        'STAFF_SECURITY',
+        'STAFF_TECHNICIAN',
+      ]);
+      assert.equal((Role as any).ADMIN, undefined);
+      assert.equal(hasPermission('ADMIN', 'invoice:read'), false);
+    });
+
     it('MUST correctly identify management roles', () => {
-      assert.equal(isManagementRole(Role.ADMIN), true);
       assert.equal(isManagementRole(Role.MANAGER), true);
       assert.equal(isManagementRole(Role.STAFF_TECHNICIAN), false);
       assert.equal(isManagementRole(Role.STAFF_SECURITY), false);
@@ -38,25 +51,24 @@ describe('Role-Based Access Control (RBAC) & Permission Abstraction Tests', () =
     });
 
     it('MUST correctly identify domain roles', () => {
-      // Financial: only ADMIN and MANAGER
-      assert.equal(isFinancialRole(Role.ADMIN), true);
+      // Financial: only MANAGER
       assert.equal(isFinancialRole(Role.MANAGER), true);
       assert.equal(isFinancialRole(Role.STAFF_TECHNICIAN), false);
       assert.equal(isFinancialRole(Role.STAFF_SECURITY), false);
       assert.equal(isFinancialRole(Role.STAFF_RECEPTIONIST), false);
       assert.equal(isFinancialRole(Role.RESIDENT), false);
 
-      // Technical: ADMIN, MANAGER, and STAFF_TECHNICIAN
+      // Technical: MANAGER and STAFF_TECHNICIAN
       assert.equal(isTechnicalRole(Role.STAFF_TECHNICIAN), true);
       assert.equal(isTechnicalRole(Role.MANAGER), true);
       assert.equal(isTechnicalRole(Role.STAFF_SECURITY), false);
 
-      // Security: ADMIN, MANAGER, and STAFF_SECURITY
+      // Security: MANAGER and STAFF_SECURITY
       assert.equal(isSecurityRole(Role.STAFF_SECURITY), true);
       assert.equal(isSecurityRole(Role.MANAGER), true);
       assert.equal(isSecurityRole(Role.STAFF_TECHNICIAN), false);
 
-      // Receptionist: ADMIN, MANAGER, and STAFF_RECEPTIONIST
+      // Receptionist: MANAGER and STAFF_RECEPTIONIST
       assert.equal(isReceptionistRole(Role.STAFF_RECEPTIONIST), true);
       assert.equal(isReceptionistRole(Role.MANAGER), true);
       assert.equal(isReceptionistRole(Role.STAFF_SECURITY), false);
@@ -64,17 +76,13 @@ describe('Role-Based Access Control (RBAC) & Permission Abstraction Tests', () =
   });
 
   describe('2. Permission Abstraction Matrix Checks', () => {
-    it('MUST grant ADMIN wildcard access to any requested permission', () => {
-      assert.equal(hasPermission(Role.ADMIN, 'invoice:generate'), true);
-      assert.equal(hasPermission(Role.ADMIN, 'fee:manage'), true);
-      assert.equal(hasPermission(Role.ADMIN, 'system:manage'), true);
-      assert.equal(hasPermission(Role.ADMIN, 'parking_access:log'), true);
-      assert.equal(hasPermission(Role.ADMIN, 'parcel:collect'), true);
-      // Tenant-scoped ADMIN cannot access platform-only lifecycle permissions
-      assert.equal(hasPermission(Role.ADMIN, 'tenant:create', 'tenant-1'), false);
-      assert.equal(hasPermission(Role.ADMIN, 'tenant:delete', 'tenant-1'), false);
-      assert.equal(hasPermission(Role.ADMIN, 'system:manage', 'tenant-1'), false);
-      assert.equal(hasPermission(Role.ADMIN, 'building:create', 'tenant-1'), true);
+    it('MUST deny legacy ADMIN role and restrict MANAGER from platform-level permissions', () => {
+      assert.equal(hasPermission('ADMIN', 'system:manage'), false);
+      assert.equal(hasPermission('ADMIN', 'building:create'), false);
+      assert.equal(hasPermission(Role.MANAGER, 'tenant:create'), false);
+      assert.equal(hasPermission(Role.MANAGER, 'tenant:delete'), false);
+      assert.equal(hasPermission(Role.MANAGER, 'building:create'), false);
+      assert.equal(hasPermission(Role.MANAGER, 'building:delete'), false);
     });
 
     it('MUST grant MANAGER full operational rights, but restrict superuser system admin', () => {

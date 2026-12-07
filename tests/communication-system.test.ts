@@ -62,12 +62,12 @@ describe('COMMUNICATION SYSTEM TESTS (Polls, Announcements, Realtime)', async ()
     // 2. Setup users
     adminUser = await prisma.user.upsert({
       where: { email: 'admin.comm.test@smartbuilding.local' },
-      update: {},
+      update: { role: Role.MANAGER },
       create: {
         email: 'admin.comm.test@smartbuilding.local',
         fullName: 'BQL Tòa Nhà Test',
         passwordHash: 'hashedpassword',
-        role: Role.ADMIN,
+        role: Role.MANAGER,
       },
     });
 
@@ -185,7 +185,7 @@ describe('COMMUNICATION SYSTEM TESTS (Polls, Announcements, Realtime)', async ()
         endAt: endAt.toISOString(),
         targetScope: PollTargetScope.ALL_APARTMENTS,
       },
-      { id: adminUser.id, role: Role.ADMIN }
+      { id: adminUser.id, role: Role.MANAGER }
     );
 
     assert.ok(poll.id);
@@ -238,7 +238,7 @@ describe('COMMUNICATION SYSTEM TESTS (Polls, Announcements, Realtime)', async ()
   });
 
   await test('POLL 5: Kiểm tra tính toán kết quả tỷ lệ tham gia và phần trăm option', async () => {
-    const results = await pollService.getResults(createdPollId, { id: adminUser.id, role: Role.ADMIN });
+    const results = await pollService.getResults(createdPollId, { id: adminUser.id, role: Role.MANAGER });
 
     assert.equal(results.pollId, createdPollId);
     assert.equal(results.totalVotes, 2);
@@ -258,7 +258,7 @@ describe('COMMUNICATION SYSTEM TESTS (Polls, Announcements, Realtime)', async ()
     const closed = await pollService.updatePoll(
       createdPollId,
       { status: PollStatus.CLOSED },
-      { id: adminUser.id, role: Role.ADMIN }
+      { id: adminUser.id, role: Role.MANAGER }
     );
     assert.equal(closed.status, PollStatus.CLOSED);
 

@@ -40,7 +40,10 @@ describe('Smart Parking Management Module Test Suite', () => {
     assert.ok(testApartment, 'Apartment A-1001 must exist');
 
     testResident = await prisma.resident.findFirst({
-      where: { occupancies: { some: { apartmentId: testApartment.id } } },
+      where: {
+        userId: { not: null },
+        occupancies: { some: { apartmentId: testApartment.id } },
+      },
     });
     assert.ok(testResident, 'Resident must exist');
 
@@ -58,7 +61,6 @@ describe('Smart Parking Management Module Test Suite', () => {
     };
 
     const realManager = await prisma.user.findFirst({ where: { role: 'MANAGER' } });
-    const realAdmin = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
 
     managerUser = {
       id: realManager?.id || 'manager-user-id',
@@ -75,8 +77,8 @@ describe('Smart Parking Management Module Test Suite', () => {
     };
 
     adminUser = {
-      id: realAdmin?.id || 'admin-user-id',
-      email: realAdmin?.email || 'admin@system.com',
+      id: 'legacy-admin-user-id',
+      email: 'admin@system.com',
       role: 'ADMIN',
     };
   });
@@ -176,9 +178,15 @@ describe('Smart Parking Management Module Test Suite', () => {
       );
     });
 
-    it('ADMIN has global access across all buildings', async () => {
-      const area = await parkingService.getAreaById(areaB1.id, adminUser);
-      assert.ok(area, 'Admin must be able to view area');
+    it('Legacy ADMIN role is DENIED (403) while assigned MANAGER CAN access area', async () => {
+      await assert.rejects(
+        async () => {
+          await parkingService.getAreaById(areaB1.id, adminUser);
+        },
+        (err: any) => err.statusCode === 403
+      );
+      const area = await parkingService.getAreaById(areaB1.id, managerUser);
+      assert.ok(area, 'Assigned Manager must be able to view area');
     });
   });
 

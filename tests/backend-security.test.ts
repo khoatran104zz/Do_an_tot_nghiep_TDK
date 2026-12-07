@@ -30,8 +30,8 @@ describe('Backend Security & Hardening Test Suite', () => {
     assignedBuildingIds: ['bldg-1', 'bldg-2'],
   };
 
-  const adminUser: SessionUser = {
-    id: 'user-admin',
+  const legacyAdminUser: SessionUser = {
+    id: 'user-legacy-admin',
     role: 'ADMIN',
   };
 
@@ -75,15 +75,19 @@ describe('Backend Security & Hardening Test Suite', () => {
 
   describe('1. Centralized Role RBAC Guard', () => {
     it('MUST ALLOW user when their role is in allowedRoles', () => {
-      const result = requireRole(managerUser, ['ADMIN', 'MANAGER']);
+      const result = requireRole(managerUser, ['MANAGER']);
       assert.equal(result.allowed, true);
     });
 
-    it('MUST DENY user with 403 when their role is NOT in allowedRoles', () => {
-      const result = requireRole(residentUser, ['ADMIN', 'MANAGER']);
+    it('MUST DENY user with 403 when their role is NOT in allowedRoles (including legacy ADMIN)', () => {
+      const result = requireRole(residentUser, ['MANAGER']);
       assert.equal(result.allowed, false);
       assert.equal(result.statusCode, 403);
       assert.match(result.error || '', /không có quyền/);
+
+      const legacyResult = requireRole(legacyAdminUser, ['MANAGER']);
+      assert.equal(legacyResult.allowed, false);
+      assert.equal(legacyResult.statusCode, 403);
     });
   });
 
@@ -105,9 +109,10 @@ describe('Backend Security & Hardening Test Suite', () => {
       assert.equal(result.allowed, true);
     });
 
-    it('MUST ALLOW platform admin to access any apartment contract', async () => {
-      const result = await authorizeContractAccess(adminUser, 'apt-202', mockPrisma);
-      assert.equal(result.allowed, true);
+    it('MUST DENY legacy ADMIN role from accessing apartment contract', async () => {
+      const result = await authorizeContractAccess(legacyAdminUser, 'apt-202', mockPrisma);
+      assert.equal(result.allowed, false);
+      assert.equal(result.statusCode, 403);
     });
 
     it('SEC-004: MUST DENY manager access when apartment has no buildingId (fail-closed)', async () => {
@@ -148,9 +153,9 @@ describe('Backend Security & Hardening Test Suite', () => {
       assert.equal(result.allowed, true);
     });
 
-    it('MUST ALLOW admin or manager to view any resident profile', async () => {
+    it('MUST ALLOW manager to view resident profile in assigned building', async () => {
       const result = await authorizeResidentProfileAccess(
-        adminUser,
+        managerUser,
         { id: 'res-2', apartmentId: 'apt-202' },
         mockPrisma
       );

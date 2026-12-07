@@ -4,9 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { apiSuccess, apiError, apiUnauthorized, apiForbidden, apiNotFound } from '@/lib/api-response';
 import { tenantService } from '@/modules/tenant/tenant.service';
 import { updateTenantSchema } from '@/modules/tenant/tenant.schema';
-import { isPlatformAdmin } from '@/lib/permissions';
 import { authorizeTenantAccess } from '@/lib/authorization';
-import { Role } from '@prisma/client';
 
 export async function GET(
   req: NextRequest,
@@ -52,8 +50,8 @@ export async function PATCH(
     const body = await req.json();
     const validated = updateTenantSchema.parse(body);
 
-    // Only Platform Admin (ADMIN without tenantId) can change tenant status (ACTIVE, SUSPENDED)
-    if (validated.status && !isPlatformAdmin(session.user)) {
+    // Platform-only status changes are disabled in 5-role model
+    if (validated.status) {
       delete validated.status;
     }
 
@@ -73,27 +71,11 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  _req: NextRequest,
+  _context: { params: Promise<{ id: string }> }
 ) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session) return apiUnauthorized();
+  const session = await getServerSession(authOptions);
+  if (!session) return apiUnauthorized();
 
-    // STRICTLY PLATFORM ADMIN ONLY (ADMIN without tenantId)
-    if (!isPlatformAdmin(session.user)) {
-      return apiForbidden('Chỉ Quản trị viên cấp cao Nền tảng mới có quyền xóa tổ hợp');
-    }
-
-    const { id } = await params;
-    const deleted = await tenantService.deleteTenant(id, {
-      id: session.user.id,
-      email: session.user.email,
-      role: session.user.role,
-    });
-
-    return apiSuccess(deleted, 'Xóa tổ hợp thành công');
-  } catch (error: any) {
-    return apiError(error.message || 'Xóa tổ hợp thất bại', 'DELETE_FAILED', 400);
-  }
+  return apiForbidden('Quản lý vận hành (MANAGER) không có quyền xóa tổ hợp ở cấp nền tảng');
 }

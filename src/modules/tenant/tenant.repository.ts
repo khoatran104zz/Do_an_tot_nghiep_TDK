@@ -63,7 +63,7 @@ export class TenantRepository {
           },
         },
         users: {
-          where: { role: 'ADMIN' },
+          where: { role: 'MANAGER' },
           select: {
             id: true,
             email: true,

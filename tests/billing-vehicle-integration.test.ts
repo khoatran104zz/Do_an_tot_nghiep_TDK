@@ -253,7 +253,11 @@ describe('Billing - Vehicle Integration Test Suite', () => {
         where: { apartmentId: { in: aptIds } },
       });
       await prisma.resident.deleteMany({
-        where: { identityCard: { startsWith: 'ID-' } },
+        where: {
+          identityCard: { startsWith: 'ID-' },
+          occupancies: { none: {} },
+          ownedApartments: { none: {} },
+        },
       });
       await prisma.apartment.deleteMany({
         where: { id: { in: aptIds } },
