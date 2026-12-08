@@ -82,8 +82,8 @@ const DEMO_ROLES: RoleOption[] = [
     label: 'Lễ tân',
     badge: 'Bưu phẩm & Khách',
     email: 'receptionist@building.com',
-    passwordDefault: 'reception123',
-    name: 'Phạm Thu Trang (Lễ tân sảnh)',
+    passwordDefault: 'recept123',
+    name: 'Đỗ Thị Mai (Lễ tân Sảnh chính)',
     destination: '/parcels',
   },
 ];
