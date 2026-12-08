@@ -73,15 +73,11 @@ export class ParkingService {
   // PARKING AREAS & ZONES
   // ==========================================================================
   async getAreas(filter: ParkingAreaFilter, user: SessionUser) {
-    if (
-      user.role !== Role.MANAGER &&
-      user.role !== 'MANAGER' &&
-      user.role !== Role.STAFF_SECURITY &&
-      user.role !== 'STAFF_SECURITY'
-    ) {
+    const role = user.role as string;
+    if (role !== Role.MANAGER && role !== Role.STAFF_SECURITY && role !== Role.RESIDENT) {
       throw new ParkingError('Bạn không có quyền truy cập bãi đỗ xe', 'FORBIDDEN', 403);
     }
-    if (user.role === Role.MANAGER || user.role === 'MANAGER') {
+    if (role === Role.MANAGER) {
       const assigned = await this.getManagerScope(user);
       if (assigned && assigned.length > 0) {
         if (filter.buildingId && !assigned.includes(filter.buildingId)) {
@@ -115,16 +111,17 @@ export class ParkingService {
       throw new ParkingError('Không tìm thấy khu vực bãi đỗ xe', 'NOT_FOUND', 404);
     }
 
-    if (user.role === Role.MANAGER || user.role === 'MANAGER') {
+    const role = user.role as string;
+    if (role === Role.MANAGER) {
       await this.verifyBuildingAccess(user, area.buildingId);
-    } else if (user.role !== Role.STAFF_SECURITY && user.role !== 'STAFF_SECURITY') {
+    } else if (role !== Role.STAFF_SECURITY && role !== Role.RESIDENT) {
       throw new ParkingError('Bạn không có quyền truy cập khu vực bãi đỗ xe này', 'FORBIDDEN', 403);
     }
 
     const metrics = await parkingRepository.calculateAreaOccupancy(id);
 
     // If resident: allow seeing own assignment details while masking other residents' personal info
-    const isResident = user.role === Role.RESIDENT || user.role === 'RESIDENT';
+    const isResident = role === Role.RESIDENT;
     let residentId: string | null = null;
     if (isResident) {
       try {
