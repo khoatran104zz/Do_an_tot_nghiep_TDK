@@ -217,7 +217,9 @@ export async function seedParkingData() {
 
   if (activeCar && slotA02) {
     const existingAssign = await prisma.parkingAssignment.findFirst({
-      where: { vehicleId: activeCar.id },
+      where: {
+        OR: [{ vehicleId: activeCar.id }, { assignmentCode: 'PASS-2026-0001' }],
+      },
     });
 
     if (!existingAssign) {
@@ -256,7 +258,9 @@ export async function seedParkingData() {
 
   if (motoVehicle && slotB03 && motoVehicle.residentId) {
     const existingReq = await prisma.parkingRegistrationRequest.findFirst({
-      where: { vehicleId: motoVehicle.id },
+      where: {
+        OR: [{ vehicleId: motoVehicle.id }, { requestCode: 'REQ-PARK-2026-0001' }],
+      },
     });
 
     if (!existingReq) {

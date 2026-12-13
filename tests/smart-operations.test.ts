@@ -38,7 +38,10 @@ async function runTestSuite() {
     
     // Find an existing resident user for testing safe context
     const testResidentUser = await prisma.user.findFirst({
-      where: { role: 'RESIDENT' },
+      where: {
+        role: 'RESIDENT',
+        residentProfile: { occupancies: { some: {} } },
+      },
       include: { residentProfile: { include: { occupancies: { include: { apartment: true } } } } },
     });
 

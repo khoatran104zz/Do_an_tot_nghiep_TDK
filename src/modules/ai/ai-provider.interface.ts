@@ -499,6 +499,24 @@ export class SmartRuleBasedAIProvider implements AIProvider {
       };
     }
 
+    // 6.5. USE CASE: Nội quy & Quy định tòa nhà (Thú cưng, Tiếng ồn, Sửa chữa)
+    if (
+      q.includes('quy định') ||
+      q.includes('nội quy') ||
+      q.includes('thú cưng') ||
+      q.includes('chó') ||
+      q.includes('mèo')
+    ) {
+      return {
+        response:
+          `📜 **Quy định & Nội quy Tòa nhà K-Home**:\n\n` +
+          `• **Nuôi thú cưng**: Cư dân cần đăng ký với Ban Quản Lý, tiêm phòng đầy đủ, không thả rông tại khu vực công cộng/thang máy và giữ vệ sinh chung.\n` +
+          `• **Giờ yên tĩnh**: Hạn chế tiếng ồn lớn từ **22:00 đến 06:00** hôm sau.\n` +
+          `• **Thi công / Sửa chữa**: Cần đăng ký trước với Ban Quản Lý và chỉ thi công trong khung giờ hành chính.`,
+        actions: [{ label: '📢 Xem thông báo tòa nhà', href: '/resident/notifications', actionType: 'NAVIGATE' }],
+      };
+    }
+
     // 7. DEFAULT RESIDENT ASSISTANT RESPONSE
     return {
       response:
@@ -558,12 +576,19 @@ export class SmartRuleBasedAIProvider implements AIProvider {
       text.includes('nổ') ||
       text.includes('khói')
     ) {
-      const isUrgent = text.includes('nổ') || text.includes('cháy') || text.includes('khói') || text.includes('mùi khét');
+      const isCritical = text.includes('nổ') || text.includes('cháy') || text.includes('khói') || text.includes('mùi khét');
+      const isMinorLighting =
+        (text.includes('bóng đèn') || text.includes('nhấp nháy') || text.includes('chập chờn')) &&
+        !text.includes('mất điện') &&
+        !text.includes('aptomat') &&
+        !text.includes('chập điện');
       return {
         category: 'ELECTRIC',
-        priority: isUrgent ? 'CRITICAL' : 'HIGH',
+        priority: isCritical ? 'CRITICAL' : isMinorLighting ? 'MEDIUM' : 'HIGH',
         department: 'Đội kỹ thuật Điện - Nước',
-        reason: 'Sự cố nguồn điện có nguy cơ mất an toàn PCCC, cần can thiệp cô lập dòng điện ngay lập tức.',
+        reason: isMinorLighting
+          ? 'Sự cố chiếu sáng cục bộ (bóng đèn nhấp nháy/chập chờn), cần kỹ thuật viên kiểm tra thay thế theo lịch bảo trì tiêu chuẩn.'
+          : 'Sự cố nguồn điện có nguy cơ mất an toàn PCCC, cần can thiệp cô lập dòng điện ngay lập tức.',
       };
     }
 
