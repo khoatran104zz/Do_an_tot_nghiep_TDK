@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useBuildingContext } from '@/context/BuildingContext';
-import { Building2, ChevronDown, Check, Globe, Crown, Shield } from 'lucide-react';
+import { Building2, ChevronDown, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function BuildingSwitcher() {
@@ -15,7 +15,6 @@ export function BuildingSwitcher() {
     buildings,
     activeBuilding,
     isLoading,
-    isAllSelected,
   } = useBuildingContext();
 
   const [isOpen, setIsOpen] = useState(false);
@@ -35,9 +34,11 @@ export function BuildingSwitcher() {
   if (!user || user.role === 'RESIDENT') return null;
 
   const isMgr = user.role === 'MANAGER';
+  const scopeTitle = isMgr ? '🏢 Tòa nhà phân công' : '🏢 Khu vực làm việc';
+  const switcherTitle = isMgr ? '🏢 Quản lý Tòa nhà' : '🏢 Tòa nhà làm việc';
 
-  // If manager only has 1 building, render fixed badge
-  if (isMgr && buildings.length <= 1) {
+  // If user only has 1 building in scope (or none), render fixed badge instead of empty dropdown
+  if (buildings.length <= 1) {
     return (
       <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 text-xs font-semibold select-none">
         <div className="flex h-5 w-5 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900/60 text-blue-600 dark:text-blue-300 text-xs">
@@ -45,7 +46,7 @@ export function BuildingSwitcher() {
         </div>
         <div className="flex flex-col text-left max-w-[170px] truncate">
           <span className="text-[10px] text-slate-400 font-medium leading-tight">
-            🏢 Tòa nhà phân công
+            {scopeTitle}
           </span>
           <span className="font-bold text-slate-900 dark:text-slate-100 truncate text-[11px]">
             {activeBuilding ? activeBuilding.name : isLoading ? 'Đang tải...' : 'Chưa phân công'}
@@ -72,7 +73,7 @@ export function BuildingSwitcher() {
 
         <div className="flex flex-col text-left max-w-[140px] sm:max-w-[200px] truncate">
           <span className="text-[10px] text-slate-400 font-medium leading-tight flex items-center gap-1 truncate">
-            🏢 Quản lý Tòa nhà
+            {switcherTitle}
           </span>
           <span className="font-bold text-slate-900 dark:text-slate-100 truncate text-[11px]">
             {activeBuilding

@@ -107,5 +107,10 @@ describe('Black-Box HTTP API Security & 5-Role RBAC Test Suite', () => {
     assert.equal(rec.ok, true, 'STAFF_RECEPTIONIST must log in');
     const recInv = await fetch(`${BASE_URL}/api/invoices`, { headers: { Cookie: rec.cookie } });
     assert.equal(recInv.status, 403, 'STAFF_RECEPTIONIST cannot access invoices');
+    const recBldg = await fetch(`${BASE_URL}/api/buildings`, { headers: { Cookie: rec.cookie } });
+    assert.equal(recBldg.status, 200, 'STAFF_RECEPTIONIST can read scoped buildings');
+
+    const resBldg = await fetch(`${BASE_URL}/api/buildings`, { headers: { Cookie: resident.cookie } });
+    assert.equal(resBldg.status, 403, 'RESIDENT cannot read /api/buildings');
   });
 });
