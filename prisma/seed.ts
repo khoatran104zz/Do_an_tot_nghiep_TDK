@@ -24,6 +24,7 @@ import {
   FacilityStatus,
   BookingStatus,
   VisitorStatus,
+  ParcelStatus,
 } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { seedParkingData } from './seed-parking';
@@ -1922,6 +1923,98 @@ async function main() {
       createdById: residentUser.id,
     },
   });
+
+  // 15. Sample Parcel Deliveries (Idempotent for Lễ tân /parcels & Cư dân /resident/parcels)
+  console.log('--> Seeding Parcel Deliveries...');
+  const sampleParcels = [
+    {
+      trackingNumber: 'SPX-2026-88412',
+      apartmentId: aptMap['A-1001'].id,
+      recipientId: residentProfileA1001.id,
+      recipientName: 'Nguyễn Văn An',
+      recipientPhone: '0912345678',
+      carrier: 'Shopee Express',
+      pickupCode: '482910',
+      location: 'Kệ A1 - Quầy lễ tân',
+      note: 'Hàng dễ vỡ, để nơi khô ráo',
+      status: ParcelStatus.NOTIFIED,
+      receivedAt: new Date(Date.now() - 2 * 3600 * 1000),
+      notifiedAt: new Date(Date.now() - 90 * 60 * 1000),
+      receivedById: receptionistUser.id,
+    },
+    {
+      trackingNumber: 'GHN-2026-55210',
+      apartmentId: aptMap['A-1001'].id,
+      recipientId: residentProfileA1001.id,
+      recipientName: 'Nguyễn Văn An',
+      recipientPhone: '0912345678',
+      carrier: 'Giao Hàng Nhanh',
+      pickupCode: '731045',
+      location: 'Kệ B2 - Quầy lễ tân',
+      note: 'Kiện hàng gia dụng, đã nhắc lần 1',
+      status: ParcelStatus.RECEIVED,
+      receivedAt: new Date(Date.now() - 4 * 24 * 3600 * 1000),
+      receivedById: receptionistUser.id,
+    },
+    {
+      trackingNumber: 'VTPOST-2026-33109',
+      apartmentId: (aptMap['A-1002'] || aptMap['A-1001']).id,
+      recipientName: 'Trần Thị Hoa',
+      recipientPhone: '0933445566',
+      carrier: 'Viettel Post',
+      pickupCode: '519284',
+      location: 'Kệ A2 - Quầy lễ tân',
+      note: 'Tài liệu chuyển phát nhanh',
+      status: ParcelStatus.COLLECTED,
+      receivedAt: new Date(Date.now() - 6 * 3600 * 1000),
+      notifiedAt: new Date(Date.now() - 5 * 3600 * 1000),
+      collectedAt: new Date(Date.now() - 1 * 3600 * 1000),
+      receivedById: receptionistUser.id,
+      collectedById: receptionistUser.id,
+      collectedByName: 'Trần Thị Hoa',
+    },
+    {
+      trackingNumber: 'GHTK-2026-77421',
+      apartmentId: aptMap['A-1001'].id,
+      recipientId: residentProfileA1001.id,
+      recipientName: 'Nguyễn Văn An',
+      recipientPhone: '0912345678',
+      carrier: 'Giao Hàng Tiết Kiệm',
+      pickupCode: '294618',
+      location: 'Kệ C1 - Quầy lễ tân',
+      note: 'Đơn thực phẩm khô',
+      status: ParcelStatus.COLLECTED,
+      receivedAt: new Date(yesterday.getTime() + 9 * 3600 * 1000),
+      notifiedAt: new Date(yesterday.getTime() + 9.5 * 3600 * 1000),
+      collectedAt: new Date(yesterday.getTime() + 18 * 3600 * 1000),
+      receivedById: receptionistUser.id,
+      collectedById: receptionistUser.id,
+      collectedByName: 'Nguyễn Văn An',
+    },
+    {
+      trackingNumber: 'JNT-2026-99014',
+      apartmentId: (aptMap['A-1002'] || aptMap['A-1001']).id,
+      recipientName: 'Lê Minh Quân',
+      recipientPhone: '0988112233',
+      carrier: 'J&T Express',
+      pickupCode: '605372',
+      location: 'Kệ A3 - Quầy lễ tân',
+      note: 'Hộp giày thể thao',
+      status: ParcelStatus.NOTIFIED,
+      receivedAt: new Date(Date.now() - 3 * 3600 * 1000),
+      notifiedAt: new Date(Date.now() - 2.5 * 3600 * 1000),
+      receivedById: receptionistUser.id,
+    },
+  ];
+
+  for (const parcel of sampleParcels) {
+    const existing = await prisma.parcelDelivery.findFirst({
+      where: { trackingNumber: parcel.trackingNumber },
+    });
+    if (!existing) {
+      await prisma.parcelDelivery.create({ data: parcel });
+    }
+  }
 
   await seedParkingData();
 

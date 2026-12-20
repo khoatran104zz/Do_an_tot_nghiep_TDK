@@ -44,10 +44,10 @@ const DEMO_ROLES: RoleOption[] = [
   {
     role: 'RESIDENT',
     label: 'Cư dân',
-    badge: 'Căn hộ A-1204',
+    badge: 'Căn hộ A-1001',
     email: 'resident@building.com',
     passwordDefault: 'resident123',
-    name: 'Nguyễn Văn An (Cư dân A-1204)',
+    name: 'Nguyễn Văn An (Cư dân A-1001)',
     destination: '/home',
   },
   {
