@@ -76,7 +76,6 @@ export function Sidebar({
       items: [
         { name: 'Căn hộ', href: '/apartments', icon: Building2 },
         { name: 'Cư dân', href: '/residents', icon: Users },
-        { name: 'Hợp đồng thuê', href: '/contracts', icon: FileText },
       ],
     },
     {

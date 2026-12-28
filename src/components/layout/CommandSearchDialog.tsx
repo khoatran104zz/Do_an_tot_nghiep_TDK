@@ -32,7 +32,6 @@ const navigationItems: NavigationItem[] = [
   { name: 'Bảng điều khiển', category: 'Tổng quan', href: '/dashboard', icon: LayoutDashboard, keywords: 'dashboard kpi thong ke tong quan' },
   { name: 'Quản lý Căn hộ', category: 'Căn hộ & Cư dân', href: '/apartments', icon: Building2, keywords: 'can ho phong tang toa nha toa a toa b dien tich' },
   { name: 'Quản lý Cư dân', category: 'Căn hộ & Cư dân', href: '/residents', icon: Users, keywords: 'cu dan chu ho thue cccd sdt nguoi o' },
-  { name: 'Quản lý Hợp đồng', category: 'Căn hộ & Cư dân', href: '/contracts', icon: FileText, keywords: 'hop dong thue mua ban het han tien coc' },
   { name: 'Quản lý Hóa đơn', category: 'Tài chính', href: '/invoices', icon: Receipt, keywords: 'hoa don tien dien nuoc phi quan ly thanh toan' },
   { name: 'Danh mục Phí dịch vụ', category: 'Tài chính', href: '/fees', icon: CreditCard, keywords: 'danh muc phi don gia xe may oto kwh' },
   { name: 'Phản ánh & Sự cố', category: 'Vận hành', href: '/feedbacks', icon: MessageSquareWarning, keywords: 'su co hong hoc bao tri sua chua dien nuoc thang may' },
