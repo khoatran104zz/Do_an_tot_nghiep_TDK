@@ -12,73 +12,47 @@ const createManagerSchema = z.object({
   fullName: z.string().min(2, 'Họ và tên tối thiểu 2 ký tự'),
   phone: z.string().min(9, 'Số điện thoại không hợp lệ').optional().nullable(),
   password: z.string().min(6, 'Mật khẩu tối thiểu 6 ký tự'),
-  tenantId: z.string().optional().nullable(),
-  buildingIds: z.array(z.string()).optional(),
 });
 
-export async function GET(req: NextRequest) {
+export async function GET(_req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session) return apiUnauthorized();
 
-    const user = session.user;
-
-    // STRICTLY MANAGER ONLY (Scoped to own tenant)
-    if (!isManager(user.role)) {
-      return apiForbidden('Chỉ Quản lý vận hành (Manager) mới có quyền quản lý danh sách nhân sự quản lý');
+    if (!isManager(session.user.role)) {
+      return apiForbidden('Chỉ Quản lý vận hành (Manager) mới có quyền xem danh sách nhân sự quản lý');
     }
 
-    if (!user.tenantId) {
-      return apiForbidden('Tài khoản chưa được liên kết với tổ hợp');
-    }
-
-    const whereClause: any = { role: 'MANAGER', tenantId: user.tenantId };
-
-    const managers = await prisma.user.findMany({
-      where: whereClause,
-      select: {
-        id: true,
-        email: true,
-        fullName: true,
-        phone: true,
-        avatarUrl: true,
-        role: true,
-        tenantId: true,
-        tenant: {
-          select: { id: true, code: true, name: true },
+    const [managers, primaryBuilding] = await Promise.all([
+      prisma.user.findMany({
+        where: { role: 'MANAGER' },
+        select: {
+          id: true,
+          email: true,
+          fullName: true,
+          phone: true,
+          avatarUrl: true,
+          role: true,
+          isActive: true,
+          createdAt: true,
+          updatedAt: true,
         },
-        isActive: true,
-        createdAt: true,
-        updatedAt: true,
-        managedBuildings: {
-          include: {
-            building: {
-              select: { id: true, code: true, name: true, tenantId: true },
-            },
-          },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.building.findFirst({
+        select: { id: true, code: true, name: true },
+        orderBy: { createdAt: 'asc' },
+      }),
+    ]);
 
     const formatted = managers.map((m) => ({
-      id: m.id,
-      email: m.email,
-      fullName: m.fullName,
-      phone: m.phone,
-      avatarUrl: m.avatarUrl,
-      role: m.role,
-      tenantId: m.tenantId,
-      tenant: m.tenant,
-      isActive: m.isActive,
-      createdAt: m.createdAt,
-      updatedAt: m.updatedAt,
-      assignedBuildings: m.managedBuildings.map((mb) => mb.building),
+      ...m,
+      assignedBuildings: primaryBuilding ? [primaryBuilding] : [],
     }));
 
-    return apiSuccess(formatted, 'Lấy danh sách Quản lý tòa nhà thành công');
+    return apiSuccess(formatted, 'Lấy danh sách Quản lý chung cư thành công');
   } catch (error: any) {
-    return apiError(error.message || 'Lỗi khi tải danh sách Manager', 'FETCH_FAILED', 500);
+    return apiError(error.message || 'Lỗi khi tải danh sách quản lý', 'FETCH_FAILED', 500);
   }
 }
 
@@ -87,107 +61,46 @@ export async function POST(req: NextRequest) {
     const session = await getServerSession(authOptions);
     if (!session) return apiUnauthorized();
 
-    const user = session.user;
-
-    // STRICTLY MANAGER ONLY (Scoped to own tenant)
-    if (!isManager(user.role)) {
-      return apiForbidden('Chỉ Quản lý vận hành (Manager) mới có quyền tạo tài khoản Manager');
-    }
-
-    if (!user.tenantId) {
-      return apiForbidden('Tài khoản quản lý chưa được liên kết với tổ hợp');
+    if (!isManager(session.user.role)) {
+      return apiForbidden('Chỉ Quản lý vận hành (Manager) mới có quyền tạo tài khoản quản lý');
     }
 
     const body = await req.json();
-    const validated = createManagerSchema.parse(body);
+    const parsed = createManagerSchema.parse(body);
 
-    const targetTenantId = user.tenantId;
-
-    // Verify building assignment belongs strictly to targetTenantId
-    if (validated.buildingIds && validated.buildingIds.length > 0) {
-      const invalidBuildings = await prisma.building.findMany({
-        where: {
-          id: { in: validated.buildingIds },
-          NOT: { tenantId: targetTenantId },
-        },
-        select: { id: true, name: true },
-      });
-
-      if (invalidBuildings.length > 0) {
-        return apiForbidden(
-          `Không thể phân công Manager vào tòa nhà (${invalidBuildings.map((b) => b.name).join(', ')}) thuộc tổ hợp khác!`
-        );
-      }
-    }
-
-    // Check unique email
     const existing = await prisma.user.findUnique({
-      where: { email: validated.email.toLowerCase().trim() },
+      where: { email: parsed.email.toLowerCase().trim() },
     });
     if (existing) {
-      return apiError('Email này đã được sử dụng trong hệ thống', 'DUPLICATE_EMAIL', 400);
+      return apiError('Email đã tồn tại trong hệ thống', 'EMAIL_EXISTS', 409);
     }
 
-    const passwordHash = await bcrypt.hash(validated.password, 10);
-
-    const newManager = await prisma.$transaction(async (tx) => {
-      const createdUser = await tx.user.create({
-        data: {
-          email: validated.email.toLowerCase().trim(),
-          passwordHash,
-          fullName: validated.fullName,
-          phone: validated.phone || null,
-          role: 'MANAGER',
-          tenantId: targetTenantId,
-          isActive: true,
-        },
-      });
-
-      if (validated.buildingIds && validated.buildingIds.length > 0) {
-        await tx.managerBuilding.createMany({
-          data: validated.buildingIds.map((bId) => ({
-            managerId: createdUser.id,
-            buildingId: bId,
-          })),
-        });
-      }
-
-      // Record Audit Log
-      await tx.auditLog.create({
-        data: {
-          actorId: user.id,
-          actorEmail: user.email,
-          actorRole: user.role,
-          action: 'CREATE_MANAGER',
-          entity: 'USER',
-          entityId: createdUser.id,
-          metadata: {
-            managerName: createdUser.fullName,
-            tenantId: targetTenantId,
-            assignedBuildingIds: validated.buildingIds || [],
-          },
-        },
-      });
-
-      return createdUser;
+    const passwordHash = await bcrypt.hash(parsed.password, 10);
+    const manager = await prisma.user.create({
+      data: {
+        email: parsed.email.toLowerCase().trim(),
+        fullName: parsed.fullName.trim(),
+        phone: parsed.phone || null,
+        passwordHash,
+        role: 'MANAGER',
+        isActive: true,
+      },
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        phone: true,
+        role: true,
+        isActive: true,
+        createdAt: true,
+      },
     });
 
-    return apiSuccess(
-      {
-        id: newManager.id,
-        email: newManager.email,
-        fullName: newManager.fullName,
-        role: newManager.role,
-        tenantId: newManager.tenantId,
-      },
-      'Tạo tài khoản Quản lý tòa nhà thành công',
-      undefined,
-      201
-    );
+    return apiSuccess(manager, 'Tạo tài khoản Quản lý thành công', undefined, 201);
   } catch (error: any) {
     if (error.name === 'ZodError') {
       return apiError(error.errors[0]?.message || 'Dữ liệu không hợp lệ', 'VALIDATION_ERROR', 400);
     }
-    return apiError(error.message || 'Tạo tài khoản Manager thất bại', 'CREATE_FAILED', 400);
+    return apiError(error.message || 'Lỗi khi tạo tài khoản quản lý', 'CREATE_FAILED', 400);
   }
 }

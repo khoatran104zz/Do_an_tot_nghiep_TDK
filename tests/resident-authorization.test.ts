@@ -43,7 +43,6 @@ describe('Resident Portal Authorization Security Tests', () => {
   const managerUser: SessionUser = {
     id: 'user-manager',
     role: 'MANAGER',
-    assignedBuildingIds: ['bldg-1'],
   };
 
   describe('1. Apartment Access Authorization', () => {

@@ -120,12 +120,6 @@ export type Permission =
   // Reports
   | 'report:read'
   | 'report:export'
-  // Tenant Management (Platform Admin)
-  | 'tenant:read'
-  | 'tenant:create'
-  | 'tenant:update'
-  | 'tenant:delete'
-  | 'tenant:manage'
   // Access Control & System Administration
   | 'access_control:manage'
   | 'audit:read'

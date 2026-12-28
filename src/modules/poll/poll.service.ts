@@ -6,7 +6,7 @@ import { NotificationCategory, NotificationPriority, PollStatus, Role } from '@p
 import { getVerifiedResidentInfo } from '@/lib/authorization';
 
 export class PollService {
-  async getPolls(filter: PollFilter, user: { id: string; role: string; tenantId?: string | null }) {
+  async getPolls(filter: PollFilter, user: { id: string; role: string }) {
     let residentApartmentId: string | undefined = undefined;
     if (user.role === Role.RESIDENT) {
       const residentInfo = await getVerifiedResidentInfo(user.id);
@@ -17,17 +17,12 @@ export class PollService {
       if (residentApartmentId) {
         const apt = await prisma.apartment.findUnique({
           where: { id: residentApartmentId },
-          select: { buildingId: true, buildingRef: { select: { tenantId: true } } },
+          select: { buildingId: true },
         });
         if (apt) {
           filter.buildingId = apt.buildingId;
-          if (apt.buildingRef?.tenantId) {
-            filter.tenantId = apt.buildingRef.tenantId;
-          }
         }
       }
-    } else if (user.tenantId) {
-      filter.tenantId = user.tenantId;
     }
 
     return pollRepository.findAll(filter, residentApartmentId);
@@ -48,35 +43,26 @@ export class PollService {
     if (user.role === Role.RESIDENT && residentApartmentId) {
       const apt = await prisma.apartment.findUnique({
         where: { id: residentApartmentId },
-        select: { buildingId: true, buildingRef: { select: { tenantId: true } } },
+        select: { buildingId: true },
       });
-      if (apt) {
-        if (poll.buildingId && apt.buildingId !== poll.buildingId) {
-          throw new Error('Bạn không có quyền xem cuộc khảo sát này do không thuộc tòa nhà tương ứng');
-        }
-        if (poll.tenantId && apt.buildingRef?.tenantId && apt.buildingRef.tenantId !== poll.tenantId) {
-          throw new Error('Bạn không có quyền xem cuộc khảo sát của tổ hợp khác');
-        }
+      if (apt && poll.buildingId && apt.buildingId !== poll.buildingId) {
+        throw new Error('Bạn không có quyền xem cuộc khảo sát này do không thuộc tòa nhà tương ứng');
       }
     }
 
     return poll;
   }
 
-  async createPoll(dto: CreatePollDto, user: { id: string; role: string; tenantId?: string | null }) {
+  async createPoll(dto: CreatePollDto, user: { id: string; role: string }) {
     if (user.role !== Role.MANAGER && user.role !== 'MANAGER') {
       throw new Error('Chỉ Ban Quản Lý mới có quyền tạo cuộc khảo sát');
-    }
-
-    if (user.tenantId && !dto.tenantId) {
-      dto.tenantId = user.tenantId;
     }
 
     const poll = await pollRepository.create(dto, user.id);
 
     // Create Notification and Dispatch Realtime Event
     try {
-      const isGlobal = !poll.buildingId && !poll.tenantId && poll.targetScope === 'ALL_APARTMENTS';
+      const isGlobal = !poll.buildingId && poll.targetScope === 'ALL_APARTMENTS';
       const targetScope = poll.buildingId ? 'BUILDING' : 'ALL';
 
       let apartmentIds: string[] = [];
@@ -160,7 +146,7 @@ export class PollService {
     // Scope check: Apartment must belong to poll building & tenant
     const apt = await prisma.apartment.findUnique({
       where: { id: residentInfo.apartmentId },
-      select: { buildingId: true, buildingRef: { select: { tenantId: true } } },
+      select: { buildingId: true },
     });
     if (!apt) {
       throw new Error('Không tìm thấy thông tin căn hộ của cư dân');
@@ -168,10 +154,6 @@ export class PollService {
 
     if (poll.buildingId && apt.buildingId !== poll.buildingId) {
       throw new Error('Bạn không có quyền tham gia biểu quyết cuộc khảo sát này do không thuộc tòa nhà tương ứng');
-    }
-
-    if (poll.tenantId && apt.buildingRef?.tenantId && apt.buildingRef.tenantId !== poll.tenantId) {
-      throw new Error('Bạn không có quyền tham gia biểu quyết cuộc khảo sát của tổ hợp khác');
     }
 
     if (poll.status !== PollStatus.ACTIVE) {

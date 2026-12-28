@@ -4,19 +4,14 @@ import { feeCategorySchema } from '@/modules/fee/fee.schema';
 import { apiSuccess, apiError, apiUnauthorized, apiForbidden } from '@/lib/api-response';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-
 import { requirePermission } from '@/lib/authorization';
 
-export async function GET(req: NextRequest) {
+export async function GET(_req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session) return apiUnauthorized();
 
-    const tenantId = (session.user.role === 'MANAGER' || session.user.tenantId)
-      ? session.user.tenantId
-      : undefined;
-
-    const items = await feeCategoryService.getFeeCategories(tenantId);
+    const items = await feeCategoryService.getFeeCategories();
     return apiSuccess(items, 'Lấy danh mục phí thành công');
   } catch (error: any) {
     return apiError(error.message || 'Lỗi lấy danh mục phí', 'FETCH_FAILED', 500);
@@ -32,9 +27,6 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const validated = feeCategorySchema.parse(body);
-    if (session.user.tenantId && !validated.tenantId) {
-      validated.tenantId = session.user.tenantId;
-    }
     const item = await feeCategoryService.createFeeCategory(validated);
     return apiSuccess(item, 'Tạo mới danh mục phí thành công', undefined, 201);
   } catch (error: any) {

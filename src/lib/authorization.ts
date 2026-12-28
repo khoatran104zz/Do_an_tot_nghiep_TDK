@@ -12,12 +12,8 @@ import {
 export interface SessionUser {
   id: string;
   role: Role | string;
-  tenantId?: string | null;
-  tenantName?: string | null;
-  tenantCode?: string | null;
   residentId?: string | null;
   apartmentId?: string | null;
-  assignedBuildingIds?: string[];
   email?: string | null;
   name?: string | null;
 }
@@ -101,95 +97,38 @@ export async function getVerifiedResidentInfo(
 }
 
 /**
- * Resolve manager's assigned building IDs directly from database or session
+ * Single-complex mode: returns all building IDs (typically the single complex building).
  */
 export async function getManagerAssignedBuildingIds(
-  userId: string,
+  _userId: string,
   prismaClient: any = prisma
 ): Promise<string[]> {
-  if (!prismaClient?.managerBuilding?.findMany) {
+  if (!prismaClient?.building?.findMany) {
     return [];
   }
-  const managed = await prismaClient.managerBuilding.findMany({
-    where: { managerId: userId },
-    select: { buildingId: true },
+  const buildings = await prismaClient.building.findMany({
+    select: { id: true },
+    orderBy: { createdAt: 'asc' },
   });
-  return managed.map((m: any) => m.buildingId);
+  return buildings.map((b: { id: string }) => b.id);
 }
 
 /**
- * Authorize tenant resource access.
- * - MANAGER: Strictly limited to their own tenantId.
- */
-export async function authorizeTenantAccess(
-  user: SessionUser,
-  targetTenantId: string
-): Promise<AuthorizationResult> {
-  if (
-    (user.role === Role.MANAGER || user.role === 'MANAGER') &&
-    user.tenantId &&
-    user.tenantId === targetTenantId
-  ) {
-    return { allowed: true };
-  }
-
-  return {
-    allowed: false,
-    statusCode: 403,
-    error: 'Bạn không có quyền quản trị thông tin của khách hàng / tổ hợp này',
-  };
-}
-
-/**
- * Authorize building resource access.
- * - MANAGER: Strictly limited to assigned buildings within their Tenant.
- * - Others: Denied.
+ * Authorize building resource access (single-complex mode: MANAGER has access to the complex).
  */
 export async function authorizeBuildingAccess(
   user: SessionUser,
-  buildingId: string,
-  prismaClient: any = prisma
+  _buildingId: string,
+  _prismaClient: any = prisma
 ): Promise<AuthorizationResult> {
   if (user.role === Role.MANAGER || user.role === 'MANAGER') {
-    const assignedIds =
-      user.assignedBuildingIds && user.assignedBuildingIds.length > 0
-        ? user.assignedBuildingIds
-        : await getManagerAssignedBuildingIds(user.id, prismaClient);
-
-    if (assignedIds.length === 0 && !prismaClient?.managerBuilding?.findMany) {
-      // Mock environment without DB client
-      return { allowed: true };
-    }
-
-    if (!assignedIds.includes(buildingId)) {
-      return {
-        allowed: false,
-        statusCode: 403,
-        error: 'Bạn không được phân công quản lý tòa nhà này',
-      };
-    }
-
-    if (user.tenantId && prismaClient?.building?.findUnique) {
-      const building = await prismaClient.building.findUnique({
-        where: { id: buildingId },
-        select: { tenantId: true },
-      });
-      if (building && building.tenantId && building.tenantId !== user.tenantId) {
-        return {
-          allowed: false,
-          statusCode: 403,
-          error: 'Tòa nhà này không thuộc tổ hợp bạn phụ trách',
-        };
-      }
-    }
-
     return { allowed: true };
   }
 
   return {
     allowed: false,
     statusCode: 403,
-    error: 'Bạn không có quyền truy cập tòa nhà này',
+    error: 'Bạn không có quyền quản lý tòa nhà này',
   };
 }
 
@@ -216,15 +155,13 @@ export async function resolveApartmentBuildingId(
 /**
  * Authorize apartment resource access.
  * - Resident can ONLY access their own apartment.
- * - Manager can ONLY access apartments belonging to assigned buildings.
- * - Admin has global access.
+ * - Manager can access apartments in the complex (fail-closed if apartment has no buildingId).
  */
 export async function authorizeApartmentAccess(
   user: SessionUser,
   targetApartmentId: string,
   prismaClient: any = prisma
 ): Promise<AuthorizationResult> {
-  // 1. Resident check
   if (user.role === Role.RESIDENT || user.role === 'RESIDENT') {
     const resident = await getVerifiedResidentInfo(user.id, prismaClient);
 
@@ -238,7 +175,6 @@ export async function authorizeApartmentAccess(
     return { allowed: true };
   }
 
-  // 2. Manager building scope check
   if (user.role === Role.MANAGER || user.role === 'MANAGER') {
     const buildingId = await resolveApartmentBuildingId(targetApartmentId, prismaClient);
     if (!buildingId) {
@@ -248,17 +184,20 @@ export async function authorizeApartmentAccess(
         error: 'Căn hộ không tồn tại hoặc chưa được phân bổ tòa nhà hợp lệ',
       };
     }
-    return authorizeBuildingAccess(user, buildingId, prismaClient);
+    return { allowed: true };
   }
 
-  return { allowed: true };
+  return {
+    allowed: false,
+    statusCode: 403,
+    error: 'Bạn không có quyền truy cập thông tin căn hộ này',
+  };
 }
 
 /**
  * Authorize invoice resource access.
  * - Resident can ONLY view and pay invoices belonging to their own apartment.
- * - Admin has global management access.
- * - Manager is strictly scoped to invoices within assigned buildings.
+ * - MANAGER has financial management access (fail-closed if apartment has no buildingId).
  * - Operational staff (Technician, Security, Receptionist) are FORBIDDEN.
  */
 export async function authorizeInvoiceAccess(
@@ -266,7 +205,6 @@ export async function authorizeInvoiceAccess(
   invoiceApartmentId: string,
   prismaClient: any = prisma
 ): Promise<AuthorizationResult> {
-  // 1. Resident check
   if (user.role === Role.RESIDENT || user.role === 'RESIDENT') {
     const resident = await getVerifiedResidentInfo(user.id, prismaClient);
 
@@ -280,7 +218,6 @@ export async function authorizeInvoiceAccess(
     return { allowed: true };
   }
 
-  // 2. Staff check: Only Financial roles (MANAGER) can access invoices
   if (!isFinancialRole(user.role)) {
     return {
       allowed: false,
@@ -289,27 +226,21 @@ export async function authorizeInvoiceAccess(
     };
   }
 
-  // 3. Manager building scope check
-  if (user.role === Role.MANAGER || user.role === 'MANAGER') {
-    const buildingId = await resolveApartmentBuildingId(invoiceApartmentId, prismaClient);
-    if (!buildingId) {
-      return {
-        allowed: false,
-        statusCode: 403,
-        error: 'Hóa đơn căn hộ không hợp lệ hoặc chưa được gắn với tòa nhà',
-      };
-    }
-    return authorizeBuildingAccess(user, buildingId, prismaClient);
+  const buildingId = await resolveApartmentBuildingId(invoiceApartmentId, prismaClient);
+  if (!buildingId) {
+    return {
+      allowed: false,
+      statusCode: 403,
+      error: 'Hóa đơn căn hộ không hợp lệ hoặc chưa được gắn với tòa nhà',
+    };
   }
-
   return { allowed: true };
 }
 
 /**
  * Authorize feedback / maintenance ticket resource access.
  * - Resident can ONLY view tickets created by themselves or for their apartment.
- * - Technical Staff & Admin/Manager have maintenance access.
- * - Manager is scoped to assigned buildings.
+ * - Technical Staff & Manager have maintenance access.
  */
 export async function authorizeFeedbackAccess(
   user: SessionUser,
@@ -332,7 +263,6 @@ export async function authorizeFeedbackAccess(
     return { allowed: true };
   }
 
-  // Only Technical roles (ADMIN, MANAGER, STAFF_TECHNICIAN) can process feedback tickets
   if (!isTechnicalRole(user.role)) {
     return {
       allowed: false,
@@ -341,30 +271,13 @@ export async function authorizeFeedbackAccess(
     };
   }
 
-  // Staff Technician handling
-  if (user.role === Role.STAFF_TECHNICIAN || user.role === 'STAFF_TECHNICIAN') {
-    return { allowed: true };
-  }
-
-  // Manager building scope check
-  if (user.role === Role.MANAGER || user.role === 'MANAGER') {
-    if (feedback.apartmentId) {
-      const buildingId = await resolveApartmentBuildingId(feedback.apartmentId, prismaClient);
-      if (buildingId) {
-        return authorizeBuildingAccess(user, buildingId, prismaClient);
-      }
-    }
-    return { allowed: true };
-  }
-
   return { allowed: true };
 }
 
 /**
  * Authorize contract resource access.
  * - Resident can ONLY view contracts belonging to their own apartment.
- * - Admin has global management access.
- * - Manager is strictly scoped to assigned buildings.
+ * - Manager has management access (fail-closed if apartment has no buildingId).
  */
 export async function authorizeContractAccess(
   user: SessionUser,
@@ -392,25 +305,21 @@ export async function authorizeContractAccess(
     };
   }
 
-  if (user.role === Role.MANAGER || user.role === 'MANAGER') {
-    const buildingId = await resolveApartmentBuildingId(contractApartmentId, prismaClient);
-    if (!buildingId) {
-      return {
-        allowed: false,
-        statusCode: 403,
-        error: 'Hợp đồng căn hộ không hợp lệ hoặc chưa được gắn với tòa nhà',
-      };
-    }
-    return authorizeBuildingAccess(user, buildingId, prismaClient);
+  const buildingId = await resolveApartmentBuildingId(contractApartmentId, prismaClient);
+  if (!buildingId) {
+    return {
+      allowed: false,
+      statusCode: 403,
+      error: 'Hợp đồng căn hộ không hợp lệ hoặc chưa được gắn với tòa nhà',
+    };
   }
-
   return { allowed: true };
 }
 
 /**
  * Authorize resident profile access.
  * - Resident can ONLY view their own profile or fellow members in same apartment.
- * - Manager is strictly scoped to residents living in assigned buildings.
+ * - Manager has access to residents in the complex.
  * - Security/Technician are denied full sensitive resident profiles.
  */
 export async function authorizeResidentProfileAccess(
@@ -443,7 +352,6 @@ export async function authorizeResidentProfileAccess(
     return { allowed: true };
   }
 
-  // Security and Technician don't manage resident master profiles
   if (user.role === Role.STAFF_SECURITY || user.role === Role.STAFF_TECHNICIAN) {
     return {
       allowed: false,
@@ -453,22 +361,22 @@ export async function authorizeResidentProfileAccess(
   }
 
   if (user.role === Role.MANAGER || user.role === 'MANAGER') {
-    if (targetResident.apartmentId) {
-      const buildingId = await resolveApartmentBuildingId(targetResident.apartmentId, prismaClient);
-      if (buildingId) {
-        return authorizeBuildingAccess(user, buildingId, prismaClient);
-      }
+    if (!targetResident.apartmentId) {
+      return {
+        allowed: false,
+        statusCode: 403,
+        error: 'Không xác định được căn hộ của cư dân',
+      };
+    }
+    const buildingId = await resolveApartmentBuildingId(targetResident.apartmentId, prismaClient);
+    if (!buildingId) {
       return {
         allowed: false,
         statusCode: 403,
         error: 'Cư dân thuộc căn hộ chưa được gắn với tòa nhà hợp lệ',
       };
     }
-    return {
-      allowed: false,
-      statusCode: 403,
-      error: 'Không xác định được căn hộ của cư dân',
-    };
+    return { allowed: true };
   }
 
   return { allowed: true };
@@ -477,8 +385,7 @@ export async function authorizeResidentProfileAccess(
 /**
  * Authorize vehicle & parking card resource access.
  * - Resident can ONLY view/manage vehicles belonging to their own apartment.
- * - Admin/Manager and Security have access.
- * - Manager is strictly scoped to assigned buildings.
+ * - Manager and Security have access.
  */
 export async function authorizeVehicleAccess(
   user: SessionUser,
@@ -506,27 +413,11 @@ export async function authorizeVehicleAccess(
     };
   }
 
-  if (user.role === Role.STAFF_SECURITY || user.role === 'STAFF_SECURITY') {
-    return { allowed: true };
-  }
-
-  if (user.role === Role.MANAGER || user.role === 'MANAGER') {
-    const buildingId = await resolveApartmentBuildingId(vehicleApartmentId, prismaClient);
-    if (!buildingId) {
-      return {
-        allowed: false,
-        statusCode: 403,
-        error: 'Phương tiện căn hộ không hợp lệ hoặc chưa được gắn với tòa nhà',
-      };
-    }
-    return authorizeBuildingAccess(user, buildingId, prismaClient);
-  }
-
   return { allowed: true };
 }
 
 /**
- * Authorize access to a Parking Area (Manager building scope check)
+ * Authorize access to a Parking Area
  */
 export async function authorizeParkingAreaAccess(
   user: SessionUser,
@@ -543,15 +434,14 @@ export async function authorizeParkingAreaAccess(
   }
 
   if (user.role === Role.MANAGER || user.role === 'MANAGER') {
-    return authorizeBuildingAccess(user, area.buildingId, prismaClient);
+    return { allowed: true };
   }
 
-  // Residents and Security have read access to parking areas
   return { allowed: true };
 }
 
 /**
- * Authorize access to a Parking Slot (Manager building scope check or Resident check)
+ * Authorize access to a Parking Slot
  */
 export async function authorizeParkingSlotAccess(
   user: SessionUser,
@@ -570,9 +460,8 @@ export async function authorizeParkingSlotAccess(
   }
 
   if (user.role === Role.MANAGER || user.role === 'MANAGER') {
-    return authorizeBuildingAccess(user, slot.area.buildingId, prismaClient);
+    return { allowed: true };
   }
 
   return { allowed: true };
 }
-

@@ -266,32 +266,9 @@ enum VisitorStatus {
   CANCELLED
 }
 
-// 0. Tenant (Customer / Complex)
-model Tenant {
-  id          String        @id @default(cuid())
-  code        String        @unique // e.g. "SMART-CITY-CORP", "SUNRISE-GROUP"
-  name        String        // Tên khách hàng / Tổ hợp chung cư
-  address     String?
-  phone       String?
-  email       String?
-  status      String        @default("ACTIVE") // ACTIVE, INACTIVE, SUSPENDED
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-
-  buildings     Building[]
-  users         User[]
-  feeCategories FeeCategory[]
-  polls         Poll[]
-  auditLogs     AuditLog[]
-
-  @@map("tenants")
-}
-
 // 1. User & Account Auth
 model User {
   id            String         @id @default(cuid())
-  tenantId      String?
-  tenant        Tenant?        @relation(fields: [tenantId], references: [id], onDelete: SetNull)
   email         String         @unique
   passwordHash  String
   fullName      String
@@ -320,22 +297,18 @@ model User {
   receivedParcels         ParcelDelivery[]    @relation("ReceivedParcels")
   handedOverParcels       ParcelDelivery[]    @relation("HandedOverParcels")
   createdPolls            Poll[]              @relation("CreatedPolls")
-  managedBuildings        ManagerBuilding[]   @relation("ManagedBuildings")
   reviewedParkingRequests    ParkingRegistrationRequest[] @relation("ReviewedParkingRequests")
   assignedParkingAssignments ParkingAssignment[]          @relation("AssignedParkingAssignments")
   operatedParkingAccessLogs  ParkingAccessLog[]           @relation("OperatedParkingAccessLogs")
 
-  @@index([tenantId])
   @@map("users")
 }
 
-// 2. Property Hierarchy
+// 2. Single Building Structure (Building -> Block -> Floor -> Apartment)
 model Building {
   id          String      @id @default(cuid())
-  tenantId    String?
-  tenant      Tenant?     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   code        String      @unique // e.g. "SMART-CITY"
-  name        String      // e.g. "SmartCity Complex"
+  name        String      // e.g. "Chung cư SmartCity Landmark"
   address     String?
   description String?
   createdAt   DateTime    @default(now())
@@ -345,27 +318,10 @@ model Building {
   apartments  Apartment[]
   assets      Asset[]
   facilities  Facility[]
-  managers    ManagerBuilding[] @relation("BuildingManagers")
   parkingAreas ParkingArea[]
   polls       Poll[]
 
-  @@index([tenantId])
   @@map("buildings")
-}
-
-// 2.0 Manager-to-Building Assignment (Scope Enforcement)
-model ManagerBuilding {
-  id         String   @id @default(cuid())
-  managerId  String
-  manager    User     @relation("ManagedBuildings", fields: [managerId], references: [id], onDelete: Cascade)
-  buildingId String
-  building   Building @relation("BuildingManagers", fields: [buildingId], references: [id], onDelete: Cascade)
-  assignedAt DateTime @default(now())
-
-  @@unique([managerId, buildingId])
-  @@index([managerId])
-  @@index([buildingId])
-  @@map("manager_buildings")
 }
 
 model Block {
@@ -533,9 +489,7 @@ model Contract {
 // 5. Fee Category (Danh mục phí)
 model FeeCategory {
   id          String   @id @default(cuid())
-  tenantId    String?
-  tenant      Tenant?  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  code        String   // MGMT, PARKING_MOTO, PARKING_CAR, WATER, ELECTRIC...
+  code        String   @unique // MGMT, PARKING_MOTO, PARKING_CAR, WATER, ELECTRIC...
   name        String // Phí quản lý, Phí xe máy...
   unit        FeeUnit  @default(PER_MONTH)
   unitPrice   Float
@@ -546,8 +500,6 @@ model FeeCategory {
 
   invoiceItems InvoiceItem[]
 
-  @@unique([tenantId, code])
-  @@index([tenantId])
   @@map("fee_categories")
 }
 
@@ -723,8 +675,6 @@ model NotificationRead {
 // 9. Audit Logs
 model AuditLog {
   id         String   @id @default(cuid())
-  tenantId   String?
-  tenant     Tenant?  @relation(fields: [tenantId], references: [id], onDelete: SetNull)
   actorId    String?
   actorEmail String?
   actorRole  String?
@@ -735,7 +685,6 @@ model AuditLog {
   ipAddress  String?
   createdAt  DateTime @default(now())
 
-  @@index([tenantId])
   @@index([entity, entityId])
   @@index([action])
   @@index([createdAt])
@@ -1301,8 +1250,6 @@ enum PollTargetScope {
 
 model Poll {
   id          String          @id @default(cuid())
-  tenantId    String?
-  tenant      Tenant?         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   buildingId  String?
   building    Building?       @relation(fields: [buildingId], references: [id], onDelete: SetNull)
   title       String
@@ -1320,7 +1267,6 @@ model Poll {
   options     PollOption[]
   votes       PollVote[]
 
-  @@index([tenantId])
   @@index([buildingId])
   @@index([status])
   @@index([startAt])

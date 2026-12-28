@@ -2,16 +2,8 @@ import { prisma } from '@/lib/prisma';
 import { CreateFeeCategoryDto, UpdateFeeCategoryDto } from './fee.types';
 
 export class FeeCategoryRepository {
-  async findAll(tenantId?: string | null) {
-    const where: any = {};
-    if (tenantId) {
-      where.OR = [
-        { tenantId },
-        { tenantId: null, isSystem: true },
-      ];
-    }
+  async findAll() {
     return prisma.feeCategory.findMany({
-      where,
       orderBy: { createdAt: 'asc' },
     });
   }
@@ -22,36 +14,29 @@ export class FeeCategoryRepository {
     });
   }
 
-  async findByCode(code: string, tenantId?: string | null) {
+  async findByCode(code: string) {
     const normalizedCode = code.trim().toUpperCase();
-    if (tenantId !== undefined) {
-      return prisma.feeCategory.findFirst({
-        where: {
-          code: normalizedCode,
-          tenantId: tenantId || null,
-        },
-      });
-    }
-    return prisma.feeCategory.findFirst({
+    return prisma.feeCategory.findUnique({
       where: { code: normalizedCode },
     });
   }
 
   async create(data: CreateFeeCategoryDto) {
+    const { tenantId: _unused, ...rest } = data as CreateFeeCategoryDto & { tenantId?: string | null };
     return prisma.feeCategory.create({
       data: {
-        ...data,
+        ...rest,
         code: data.code.trim().toUpperCase(),
-        tenantId: data.tenantId || null,
       },
     });
   }
 
   async update(id: string, data: UpdateFeeCategoryDto) {
+    const { tenantId: _unused, ...rest } = data as UpdateFeeCategoryDto & { tenantId?: string | null };
     return prisma.feeCategory.update({
       where: { id },
       data: {
-        ...data,
+        ...rest,
         ...(data.code && { code: data.code.trim().toUpperCase() }),
       },
     });

@@ -30,9 +30,7 @@ export async function GET(req: NextRequest) {
     let finalBuildingIds: string[] | undefined = undefined;
 
     if (session.user.role === 'MANAGER') {
-      const assignedIds = session.user.assignedBuildingIds?.length
-        ? session.user.assignedBuildingIds
-        : await getManagerAssignedBuildingIds(session.user.id);
+      const assignedIds = await getManagerAssignedBuildingIds(session.user.id);
 
       if (assignedIds.length === 0) {
         return apiSuccess([], 'Lấy danh sách tiện ích thành công', {

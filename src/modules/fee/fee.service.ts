@@ -2,8 +2,8 @@ import { feeCategoryRepository } from './fee.repository';
 import { CreateFeeCategoryDto, UpdateFeeCategoryDto } from './fee.types';
 
 export class FeeCategoryService {
-  async getFeeCategories(tenantId?: string | null) {
-    return feeCategoryRepository.findAll(tenantId);
+  async getFeeCategories() {
+    return feeCategoryRepository.findAll();
   }
 
   async getFeeCategoryById(id: string) {
@@ -15,9 +15,9 @@ export class FeeCategoryService {
   }
 
   async createFeeCategory(data: CreateFeeCategoryDto) {
-    const existing = await feeCategoryRepository.findByCode(data.code, data.tenantId);
+    const existing = await feeCategoryRepository.findByCode(data.code);
     if (existing) {
-      throw new Error(`Mã danh mục phí "${data.code}" đã tồn tại trong tổ hợp này`);
+      throw new Error(`Mã danh mục phí "${data.code}" đã tồn tại`);
     }
     return feeCategoryRepository.create(data);
   }
@@ -25,12 +25,13 @@ export class FeeCategoryService {
   async updateFeeCategory(id: string, data: UpdateFeeCategoryDto) {
     const current = await this.getFeeCategoryById(id);
 
-    if (data.code || data.tenantId) {
-      const targetTenantId = data.tenantId !== undefined ? data.tenantId : current.tenantId;
-      const targetCode = data.code || current.code;
-      const existing = await feeCategoryRepository.findByCode(targetCode, targetTenantId);
+    if (data.code) {
+      const existing = await feeCategoryRepository.findByCode(data.code);
+      if (existing && existing.id !== id && existing.code !== current.code) {
+        throw new Error(`Mã danh mục phí "${data.code}" đã trùng với danh mục khác`);
+      }
       if (existing && existing.id !== id) {
-        throw new Error(`Mã danh mục phí "${targetCode}" đã trùng với danh mục khác trong cùng tổ hợp`);
+        throw new Error(`Mã danh mục phí "${data.code}" đã trùng với danh mục khác`);
       }
     }
 

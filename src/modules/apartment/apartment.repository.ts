@@ -48,15 +48,6 @@ export class ApartmentRepository {
       });
     }
 
-    if (filter.tenantId) {
-      andClauses.push({
-        OR: [
-          { buildingRef: { tenantId: filter.tenantId } },
-          { block: { building: { tenantId: filter.tenantId } } },
-        ],
-      });
-    }
-
     if (buildingIds && buildingIds.length > 0) {
       andClauses.push({
         OR: [
@@ -388,13 +379,8 @@ export class ApartmentRepository {
   }
 
   // --- Building Methods ---
-  async findBuildings(tenantId?: string | null) {
-    const where: Prisma.BuildingWhereInput = {};
-    if (tenantId) {
-      where.tenantId = tenantId;
-    }
+  async findBuildings() {
     return prisma.building.findMany({
-      where,
       orderBy: { name: 'asc' },
       include: {
         blocks: {
@@ -412,7 +398,6 @@ export class ApartmentRepository {
     return prisma.building.findUnique({
       where: { id },
       include: {
-        tenant: { select: { id: true, code: true, name: true } },
         blocks: {
           orderBy: { code: 'asc' },
           include: {
@@ -435,7 +420,6 @@ export class ApartmentRepository {
       data: {
         code: data.code.trim().toUpperCase(),
         name: data.name.trim(),
-        tenantId: data.tenantId || null,
         address: data.address?.trim() || null,
         description: data.description?.trim() || null,
       },

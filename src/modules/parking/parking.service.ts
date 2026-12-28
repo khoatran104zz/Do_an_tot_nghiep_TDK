@@ -38,28 +38,17 @@ import crypto from 'crypto';
 
 export class ParkingService {
   // ==========================================================================
-  // SCOPE ENFORCEMENT HELPERS
+  // SCOPE ENFORCEMENT HELPERS (Single-complex architecture)
   // ==========================================================================
   private async getManagerScope(user: SessionUser): Promise<string[] | undefined> {
     if (user.role === Role.MANAGER || user.role === 'MANAGER') {
-      const assigned = user.assignedBuildingIds?.length
-        ? user.assignedBuildingIds
-        : await getManagerAssignedBuildingIds(user.id);
-      return assigned;
+      return getManagerAssignedBuildingIds(user.id);
     }
     return undefined;
   }
 
-  private async verifyBuildingAccess(user: SessionUser, buildingId: string): Promise<void> {
+  private async verifyBuildingAccess(user: SessionUser, _buildingId: string): Promise<void> {
     if (user.role === Role.MANAGER || user.role === 'MANAGER') {
-      const assigned = await this.getManagerScope(user);
-      if (!assigned || !assigned.includes(buildingId)) {
-        throw new ParkingError(
-          'Bạn không có quyền quản lý bãi đỗ xe của tòa nhà này',
-          'FORBIDDEN',
-          403
-        );
-      }
       return;
     }
     throw new ParkingError(

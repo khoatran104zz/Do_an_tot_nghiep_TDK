@@ -2,11 +2,7 @@ import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { Role } from '@prisma/client';
 import { prisma } from '../src/lib/prisma';
-import {
-  hasPermission,
-  can,
-  isManager,
-} from '../src/lib/permissions';
+import { hasPermission, can, isManager } from '../src/lib/permissions';
 import {
   authorizeBuildingAccess,
   authorizeApartmentAccess,
@@ -17,60 +13,39 @@ import {
   SessionUser,
 } from '../src/lib/authorization';
 
-describe('Admin & Manager RBAC, Scope Enforcement & IDOR Protection Tests', () => {
+describe('Manager & 5-Role RBAC, Scope Enforcement & IDOR Protection Tests', () => {
   let masterBuilding: any;
-  let sunriseBuilding: any;
-  let smartCityManager: SessionUser;
-  let sunriseManager: SessionUser;
+  let managerUser: SessionUser;
   let residentUser: SessionUser;
-  let smartCityApartment: any;
-  let sunriseApartment: any;
+  let otherResidentUser: SessionUser;
+  let sampleApartment: any;
 
   before(async () => {
-    // 1. Fetch buildings
-    masterBuilding = await prisma.building.findUnique({
-      where: { code: 'SMART-CITY' },
-    });
-    sunriseBuilding = await prisma.building.findUnique({
-      where: { code: 'SUNRISE-TOWER' },
-    });
+    masterBuilding = await prisma.building.findFirst({ orderBy: { createdAt: 'asc' } });
+    assert.ok(masterBuilding, 'Primary building must exist');
 
-    assert.ok(masterBuilding, 'Master building SMART-CITY must exist');
-    assert.ok(sunriseBuilding, 'Sunrise building SUNRISE-TOWER must exist');
-
-    // 2. Fetch sample apartments from both buildings
-    smartCityApartment = await prisma.apartment.findFirst({
+    sampleApartment = await prisma.apartment.findFirst({
       where: { buildingId: masterBuilding.id },
     });
-    sunriseApartment = await prisma.apartment.findFirst({
-      where: { buildingId: sunriseBuilding.id },
-    });
+    assert.ok(sampleApartment, 'Sample apartment must exist');
 
-    assert.ok(smartCityApartment, 'SmartCity apartment must exist');
-    assert.ok(sunriseApartment, 'Sunrise apartment must exist');
-
-    // 3. Construct test session users (5-role model: no ADMIN role)
-    // Manager A assigned ONLY to SMART-CITY
-    smartCityManager = {
+    managerUser = {
       id: 'manager-a-id',
       role: Role.MANAGER,
-      email: 'manager-a@building.com',
-      assignedBuildingIds: [masterBuilding.id],
-    };
-
-    // Manager B assigned ONLY to SUNRISE-TOWER
-    sunriseManager = {
-      id: 'manager-b-id',
-      role: Role.MANAGER,
-      email: 'manager-b@building.com',
-      assignedBuildingIds: [sunriseBuilding.id],
+      email: 'manager@building.com',
     };
 
     residentUser = {
       id: 'resident-user-id',
       role: Role.RESIDENT,
       email: 'resident@building.com',
-      apartmentId: smartCityApartment.id,
+      apartmentId: sampleApartment.id,
+    };
+
+    otherResidentUser = {
+      id: 'other-resident-id',
+      role: Role.RESIDENT,
+      email: 'other@building.com',
     };
   });
 
@@ -83,13 +58,11 @@ describe('Admin & Manager RBAC, Scope Enforcement & IDOR Protection Tests', () =
 
     it('MUST deny legacy ADMIN role string completely', () => {
       assert.equal(hasPermission('ADMIN', 'building:read'), false);
-      assert.equal(hasPermission('ADMIN', 'tenant:create'), false);
       assert.equal(can('ADMIN', 'building:create'), false);
       assert.equal(can('ADMIN', 'system:manage'), false);
     });
 
-    it('MUST grant MANAGER operational permissions but DENY platform admin permissions', () => {
-      // Allowed operational permissions
+    it('MUST grant MANAGER operational permissions in single-complex mode', () => {
       assert.equal(can(Role.MANAGER, 'apartment:read'), true);
       assert.equal(can(Role.MANAGER, 'apartment:update'), true);
       assert.equal(can(Role.MANAGER, 'invoice:generate'), true);
@@ -97,116 +70,45 @@ describe('Admin & Manager RBAC, Scope Enforcement & IDOR Protection Tests', () =
       assert.equal(can(Role.MANAGER, 'feedback:assign'), true);
       assert.equal(can(Role.MANAGER, 'building:read'), true);
       assert.equal(can(Role.MANAGER, 'staff:delete'), true);
-
-      // STRICTLY DENIED platform administrative permissions
-      assert.equal(can(Role.MANAGER, 'tenant:create'), false, 'MANAGER cannot create tenants');
-      assert.equal(can(Role.MANAGER, 'tenant:delete'), false, 'MANAGER cannot delete tenants');
-      assert.equal(can(Role.MANAGER, 'building:create'), false, 'MANAGER cannot create buildings');
-      assert.equal(can(Role.MANAGER, 'building:delete'), false, 'MANAGER cannot delete buildings');
-      assert.equal(can(Role.MANAGER, 'manager:create'), false, 'MANAGER cannot create managers');
-      assert.equal(can(Role.MANAGER, 'manager:assign'), false, 'MANAGER cannot assign managers');
-      assert.equal(can(Role.MANAGER, 'access_control:manage'), false, 'MANAGER cannot manage access control');
-      assert.equal(can(Role.MANAGER, 'system:manage'), false, 'MANAGER cannot manage system');
+      assert.equal(can(Role.MANAGER, 'building:create'), false);
+      assert.equal(can(Role.MANAGER, 'building:delete'), false);
+      assert.equal(can(Role.MANAGER, 'system:manage'), false);
     });
   });
 
-  describe('2. Building Scope Authorization', () => {
-
-    it('MUST ALLOW MANAGER to access their ASSIGNED building', async () => {
-      const check = await authorizeBuildingAccess(smartCityManager, masterBuilding.id);
+  describe('2. Building & Apartment Access', () => {
+    it('MUST ALLOW MANAGER to access primary building', async () => {
+      const check = await authorizeBuildingAccess(managerUser, masterBuilding.id);
       assert.equal(check.allowed, true);
     });
 
-    it('MUST DENY (403) when MANAGER attempts to access UNASSIGNED building', async () => {
-      const check = await authorizeBuildingAccess(smartCityManager, sunriseBuilding.id);
-      assert.equal(check.allowed, false);
-      assert.equal(check.statusCode, 403);
-    });
-  });
-
-  describe('3. IDOR Prevention: Apartment Access', () => {
-    it('MUST ALLOW Manager A to access apartment in Building A (SmartCity)', async () => {
-      const check = await authorizeApartmentAccess(smartCityManager, smartCityApartment.id);
-      assert.equal(check.allowed, true);
-    });
-
-    it('MUST BLOCK Manager A (403 Forbidden) from accessing apartment in Building B (Sunrise Tower)', async () => {
-      const check = await authorizeApartmentAccess(smartCityManager, sunriseApartment.id);
+    it('MUST DENY non-manager from building management', async () => {
+      const check = await authorizeBuildingAccess(residentUser, masterBuilding.id);
       assert.equal(check.allowed, false);
       assert.equal(check.statusCode, 403);
     });
 
-    it('MUST ALLOW Manager B to access apartment in Building B (Sunrise Tower)', async () => {
-      const check = await authorizeApartmentAccess(sunriseManager, sunriseApartment.id);
+    it('MUST ALLOW MANAGER to access apartment in complex', async () => {
+      const check = await authorizeApartmentAccess(managerUser, sampleApartment.id);
       assert.equal(check.allowed, true);
     });
 
-    it('MUST BLOCK Manager B (403 Forbidden) from accessing apartment in Building A (SmartCity)', async () => {
-      const check = await authorizeApartmentAccess(sunriseManager, smartCityApartment.id);
+    it('MUST DENY unlinked resident from accessing apartment', async () => {
+      const check = await authorizeApartmentAccess(otherResidentUser, sampleApartment.id);
       assert.equal(check.allowed, false);
       assert.equal(check.statusCode, 403);
     });
   });
 
-  describe('4. IDOR Prevention: Invoice Access', () => {
-    it('MUST ALLOW Manager A to access invoices in Building A', async () => {
-      const check = await authorizeInvoiceAccess(smartCityManager, smartCityApartment.id);
-      assert.equal(check.allowed, true);
-    });
-
-    it('MUST BLOCK Manager A (403 Forbidden) from accessing invoices in Building B', async () => {
-      const check = await authorizeInvoiceAccess(smartCityManager, sunriseApartment.id);
-      assert.equal(check.allowed, false);
-      assert.equal(check.statusCode, 403);
-    });
-  });
-
-  describe('5. IDOR Prevention: Maintenance Ticket / Feedback Access', () => {
-    it('MUST ALLOW Manager A to access tickets in Building A', async () => {
-      const check = await authorizeFeedbackAccess(smartCityManager, {
-        apartmentId: smartCityApartment.id,
-      });
-      assert.equal(check.allowed, true);
-    });
-
-    it('MUST BLOCK Manager A (403 Forbidden) from accessing tickets in Building B', async () => {
-      const check = await authorizeFeedbackAccess(smartCityManager, {
-        apartmentId: sunriseApartment.id,
-      });
-      assert.equal(check.allowed, false);
-      assert.equal(check.statusCode, 403);
-    });
-  });
-
-  describe('6. IDOR Prevention: Resident Profile Access', () => {
-    it('MUST ALLOW Manager A to view resident residing in Building A', async () => {
-      const check = await authorizeResidentProfileAccess(smartCityManager, {
-        id: 'res-1',
-        apartmentId: smartCityApartment.id,
-      });
-      assert.equal(check.allowed, true);
-    });
-
-    it('MUST BLOCK Manager A (403 Forbidden) from viewing resident residing in Building B', async () => {
-      const check = await authorizeResidentProfileAccess(smartCityManager, {
-        id: 'res-2',
-        apartmentId: sunriseApartment.id,
-      });
-      assert.equal(check.allowed, false);
-      assert.equal(check.statusCode, 403);
-    });
-  });
-
-  describe('7. IDOR Prevention: Vehicle Access', () => {
-    it('MUST ALLOW Manager A to view vehicles in Building A', async () => {
-      const check = await authorizeVehicleAccess(smartCityManager, smartCityApartment.id);
-      assert.equal(check.allowed, true);
-    });
-
-    it('MUST BLOCK Manager A (403 Forbidden) from viewing vehicles in Building B', async () => {
-      const check = await authorizeVehicleAccess(smartCityManager, sunriseApartment.id);
-      assert.equal(check.allowed, false);
-      assert.equal(check.statusCode, 403);
+  describe('3. Resource Authorization (Invoice, Feedback, Resident, Vehicle)', () => {
+    it('MUST ALLOW MANAGER to access invoices, feedback, resident profiles, and vehicles', async () => {
+      assert.equal((await authorizeInvoiceAccess(managerUser, sampleApartment.id)).allowed, true);
+      assert.equal((await authorizeFeedbackAccess(managerUser, { apartmentId: sampleApartment.id })).allowed, true);
+      assert.equal(
+        (await authorizeResidentProfileAccess(managerUser, { id: 'res-1', apartmentId: sampleApartment.id })).allowed,
+        true
+      );
+      assert.equal((await authorizeVehicleAccess(managerUser, sampleApartment.id)).allowed, true);
     });
   });
 });

@@ -27,7 +27,6 @@ describe('Backend Security & Hardening Test Suite', () => {
   const managerUser: SessionUser = {
     id: 'user-manager',
     role: 'MANAGER',
-    assignedBuildingIds: ['bldg-1', 'bldg-2'],
   };
 
   const legacyAdminUser: SessionUser = {

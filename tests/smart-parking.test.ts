@@ -66,14 +66,12 @@ describe('Smart Parking Management Module Test Suite', () => {
       id: realManager?.id || 'manager-user-id',
       email: realManager?.email || 'manager@building.com',
       role: 'MANAGER',
-      assignedBuildingIds: [building.id],
     };
 
     unauthorizedManagerUser = {
       id: 'other-manager-user-id',
       email: 'other@building.com',
       role: 'MANAGER',
-      assignedBuildingIds: ['other-building-id-999'],
     };
 
     adminUser = {
@@ -159,10 +157,10 @@ describe('Smart Parking Management Module Test Suite', () => {
   });
 
   // ==========================================================================
-  // 3. BUILDING SCOPE ENFORCEMENT
+  // 3. ROLE ACCESS ENFORCEMENT (Single-complex 5-role model)
   // ==========================================================================
-  describe('3. Building Scope Enforcement', () => {
-    it('Manager of Building B CANNOT manage parking in Building A', async () => {
+  describe('3. Role Access Enforcement', () => {
+    it('Non-manager role (RESIDENT) CANNOT create parking slots', async () => {
       await assert.rejects(
         async () => {
           await parkingService.createSlot(
@@ -171,7 +169,7 @@ describe('Smart Parking Management Module Test Suite', () => {
               zoneId: areaB1.zones[0].id,
               code: 'TEST-FORBIDDEN',
             },
-            unauthorizedManagerUser
+            residentUser
           );
         },
         (err: any) => err.statusCode === 403 && err.message.includes('không có quyền')

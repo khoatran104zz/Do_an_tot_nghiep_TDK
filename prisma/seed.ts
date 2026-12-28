@@ -42,59 +42,16 @@ async function main() {
   const securityPassword = await bcrypt.hash('security123', 10);
   const receptionistPassword = await bcrypt.hash('recept123', 10);
 
-  // 1.1 Bootstrap Multi-Tenant Ecosystem
-  console.log('--> Seeding Multi-Tenant Ecosystem (Tenants & Complexes)...');
-  const tenantSmartCity = await prisma.tenant.upsert({
-    where: { code: 'SMART-CITY-CORP' },
-    update: {
-      name: 'Tổ hợp Chung cư SmartCity Landmark',
-      address: 'Số 108 Đường Nguyễn Huệ, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh',
-      phone: '02838221234',
-      email: 'contact@smartcity.vn',
-      status: 'ACTIVE',
-    },
-    create: {
-      code: 'SMART-CITY-CORP',
-      name: 'Tổ hợp Chung cư SmartCity Landmark',
-      address: 'Số 108 Đường Nguyễn Huệ, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh',
-      phone: '02838221234',
-      email: 'contact@smartcity.vn',
-      status: 'ACTIVE',
-    },
-  });
-
-  const tenantSunrise = await prisma.tenant.upsert({
-    where: { code: 'SUNRISE-GROUP' },
-    update: {
-      name: 'Tập đoàn Bất động sản Sunrise (Sunrise Tower)',
-      address: 'Số 25 Đường Lê Duẩn, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh',
-      phone: '02838995678',
-      email: 'contact@sunrisetower.vn',
-      status: 'ACTIVE',
-    },
-    create: {
-      code: 'SUNRISE-GROUP',
-      name: 'Tập đoàn Bất động sản Sunrise (Sunrise Tower)',
-      address: 'Số 25 Đường Lê Duẩn, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh',
-      phone: '02838995678',
-      email: 'contact@sunrisetower.vn',
-      status: 'ACTIVE',
-    },
-  });
-
-  // 2. Bootstrap Master Building & Property Hierarchy
+  // 2. Bootstrap Single Apartment Complex Building & Property Hierarchy (Building -> Block -> Floor -> Apartment)
   console.log('--> Seeding Property Hierarchy (Building -> Block -> Floor)...');
   const masterBuilding = await prisma.building.upsert({
     where: { code: 'SMART-CITY' },
-    update: {
-      tenantId: tenantSmartCity.id,
-    },
+    update: {},
     create: {
       code: 'SMART-CITY',
-      name: 'Tổ hợp Chung cư SmartCity Landmark',
+      name: 'Chung cư SmartCity Landmark',
       address: 'Số 108 Đường Nguyễn Huệ, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh',
-      description: 'Khu phức hợp căn hộ thông minh cao cấp tích hợp IoT & BMS',
-      tenantId: tenantSmartCity.id,
+      description: 'Khu căn hộ thông minh tích hợp quản lý vận hành tập trung K-Home',
     },
   });
 
@@ -348,103 +305,13 @@ async function main() {
 
   const managerUser = await prisma.user.upsert({
     where: { email: 'manager@building.com' },
-    update: { passwordHash: managerPassword, role: Role.MANAGER, tenantId: tenantSmartCity.id },
+    update: { passwordHash: managerPassword, role: Role.MANAGER },
     create: {
       email: 'manager@building.com',
       passwordHash: managerPassword,
-      fullName: 'Trần Minh Đức (Trưởng BQL SmartCity)',
+      fullName: 'Trần Minh Đức (Trưởng BQL)',
       phone: '0912345678',
       role: Role.MANAGER,
-      tenantId: tenantSmartCity.id,
-    },
-  });
-
-  const manager2User = await prisma.user.upsert({
-    where: { email: 'manager2@building.com' },
-    update: { passwordHash: managerPassword, role: Role.MANAGER, tenantId: tenantSunrise.id },
-    create: {
-      email: 'manager2@building.com',
-      passwordHash: managerPassword,
-      fullName: 'Lê Thị Thu Thảo (Quản lý Sunrise Tower)',
-      phone: '0918765432',
-      role: Role.MANAGER,
-      tenantId: tenantSunrise.id,
-    },
-  });
-
-  // Second Building for Multi-Property & Scope Verification
-  const sunriseBuilding = await prisma.building.upsert({
-    where: { code: 'SUNRISE-TOWER' },
-    update: { tenantId: tenantSunrise.id },
-    create: {
-      code: 'SUNRISE-TOWER',
-      name: 'Tòa nhà Sunrise Tower',
-      address: 'Số 25 Đường Lê Duẩn, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh',
-      description: 'Khu căn hộ dịch vụ cao cấp Sunrise Tower',
-      tenantId: tenantSunrise.id,
-    },
-  });
-
-  // Assign Managers to respective Buildings
-  await prisma.managerBuilding.upsert({
-    where: { managerId_buildingId: { managerId: managerUser.id, buildingId: masterBuilding.id } },
-    update: {},
-    create: {
-      managerId: managerUser.id,
-      buildingId: masterBuilding.id,
-    },
-  });
-
-  await prisma.managerBuilding.upsert({
-    where: { managerId_buildingId: { managerId: manager2User.id, buildingId: sunriseBuilding.id } },
-    update: {},
-    create: {
-      managerId: manager2User.id,
-      buildingId: sunriseBuilding.id,
-    },
-  });
-
-  // Seed sample block & apartment for Sunrise Tower
-  const sunriseBlock = await prisma.block.upsert({
-    where: { buildingId_code: { buildingId: sunriseBuilding.id, code: 'BLOCK-S1' } },
-    update: {},
-    create: {
-      buildingId: sunriseBuilding.id,
-      code: 'BLOCK-S1',
-      name: 'Tháp Sunrise S1',
-      totalFloors: 10,
-    },
-  });
-
-  const sunriseFloor = await prisma.floor.upsert({
-    where: { blockId_floorNumber: { blockId: sunriseBlock.id, floorNumber: 5 } },
-    update: {},
-    create: {
-      blockId: sunriseBlock.id,
-      floorNumber: 5,
-      name: 'Tầng 05',
-    },
-  });
-
-  await prisma.apartment.upsert({
-    where: { buildingId_code: { buildingId: sunriseBuilding.id, code: 'SR-0501' } },
-    update: {
-      buildingId: sunriseBuilding.id,
-      blockId: sunriseBlock.id,
-      floorId: sunriseFloor.id,
-    },
-    create: {
-      code: 'SR-0501',
-      building: sunriseBuilding.name,
-      floor: 5,
-      bedrooms: 2,
-      bathrooms: 2,
-      area: 82.5,
-      status: ApartmentStatus.OCCUPIED,
-      note: 'Căn hộ view công viên Tao Đàn',
-      buildingId: sunriseBuilding.id,
-      blockId: sunriseBlock.id,
-      floorId: sunriseFloor.id,
     },
   });
 

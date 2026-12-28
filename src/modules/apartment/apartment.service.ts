@@ -162,8 +162,8 @@ export class ApartmentService {
   }
 
   // --- Building Methods ---
-  async getBuildingsList(tenantId?: string | null) {
-    return apartmentRepository.findBuildings(tenantId);
+  async getBuildingsList() {
+    return apartmentRepository.findBuildings();
   }
 
   async getBuildingById(id: string) {
@@ -377,8 +377,8 @@ export class ApartmentService {
 
 
   // List of building names
-  async getBuildings(tenantId?: string | null) {
-    const list = await apartmentRepository.findBuildings(tenantId);
+  async getBuildings() {
+    const list = await apartmentRepository.findBuildings();
     return list.map((b) => b.name);
   }
 

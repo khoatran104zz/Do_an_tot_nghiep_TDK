@@ -79,8 +79,6 @@ describe('Role-Based Access Control (RBAC) & Permission Abstraction Tests', () =
     it('MUST deny legacy ADMIN role and restrict MANAGER from platform-level permissions', () => {
       assert.equal(hasPermission('ADMIN', 'system:manage'), false);
       assert.equal(hasPermission('ADMIN', 'building:create'), false);
-      assert.equal(hasPermission(Role.MANAGER, 'tenant:create'), false);
-      assert.equal(hasPermission(Role.MANAGER, 'tenant:delete'), false);
       assert.equal(hasPermission(Role.MANAGER, 'building:create'), false);
       assert.equal(hasPermission(Role.MANAGER, 'building:delete'), false);
     });
@@ -162,9 +160,9 @@ describe('Role-Based Access Control (RBAC) & Permission Abstraction Tests', () =
     };
 
     const techUser: SessionUser = { id: 'u-tech', role: Role.STAFF_TECHNICIAN };
-    const secUser: SessionUser = { id: 'u-sec', role: Role.STAFF_SECURITY, assignedBuildingIds: ['bldg-1'] };
+    const secUser: SessionUser = { id: 'u-sec', role: Role.STAFF_SECURITY };
     const receptUser: SessionUser = { id: 'u-rec', role: Role.STAFF_RECEPTIONIST };
-    const managerUser: SessionUser = { id: 'u-mgr', role: Role.MANAGER, assignedBuildingIds: ['bldg-1'] };
+    const managerUser: SessionUser = { id: 'u-mgr', role: Role.MANAGER };
 
     it('MUST DENY operational staff from invoice access', async () => {
       const techResult = await authorizeInvoiceAccess(techUser, 'apt-101', mockPrisma);

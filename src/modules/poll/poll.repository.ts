@@ -14,13 +14,6 @@ export class PollRepository {
       where.status = filter.status;
     }
 
-    if (filter.tenantId) {
-      where.OR = [
-        { tenantId: filter.tenantId },
-        { tenantId: null },
-      ];
-    }
-
     if (filter.buildingId) {
       where.buildingId = filter.buildingId;
     }
@@ -104,7 +97,6 @@ export class PollRepository {
   async create(data: CreatePollDto, userId: string) {
     return prisma.poll.create({
       data: {
-        tenantId: data.tenantId || null,
         buildingId: data.buildingId || null,
         title: data.title.trim(),
         description: data.description?.trim() || null,
