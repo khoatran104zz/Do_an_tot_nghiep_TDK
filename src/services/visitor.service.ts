@@ -31,7 +31,9 @@ export const visitorClientService = {
   async scanAndValidate(data: ScanVisitorDto) {
     return apiClient('/visitors/scan', {
       method: 'POST',
-      body: JSON.stringify(data),
+      body: JSON.stringify({
+        passCodeOrQr: (data as any).passCodeOrQr || data.code,
+      }),
     });
   },
 

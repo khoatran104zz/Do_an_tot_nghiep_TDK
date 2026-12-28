@@ -17,9 +17,17 @@ export const createVisitorPassSchema = z.object({
   apartmentId: z.string().optional(),
 });
 
-export const scanVisitorPassSchema = z.object({
-  passCodeOrQr: z.string().min(3, 'Mã thẻ hoặc mã QR không hợp lệ'),
-});
+export const scanVisitorPassSchema = z
+  .object({
+    passCodeOrQr: z.string().trim().min(3, 'Mã thẻ hoặc mã QR không hợp lệ').optional(),
+    code: z.string().trim().min(3, 'Mã thẻ hoặc mã QR không hợp lệ').optional(),
+  })
+  .refine((data) => Boolean(data.passCodeOrQr || data.code), {
+    message: 'Vui lòng nhập mã thẻ hoặc mã QR hợp lệ',
+  })
+  .transform((data) => ({
+    passCodeOrQr: (data.passCodeOrQr || data.code || '').trim(),
+  }));
 
 export const cancelVisitorPassSchema = z.object({
   reason: z.string().optional(),
