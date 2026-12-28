@@ -56,7 +56,7 @@ export function InteractiveFloorPlan({
     const blocks: { id: string; name: string; buildingId: string }[] = [];
     hierarchy.forEach((b: any) => {
       (b.blocks || []).forEach((blk: any) => {
-        blocks.push({ id: blk.id, name: `${blk.name} (${b.name})`, buildingId: b.id });
+        blocks.push({ id: blk.id, name: blk.name, buildingId: b.id });
       });
     });
     return blocks;
@@ -86,12 +86,17 @@ export function InteractiveFloorPlan({
     // 1. Filter apartments
     const matchedApts = apartments.filter((apt: any) => {
       // Building filter
-      if (selectedBuildingId !== 'ALL' && apt.buildingId && apt.buildingId !== selectedBuildingId) {
+      if (selectedBuildingId !== 'ALL' && apt.buildingId !== selectedBuildingId) {
         return false;
       }
-      // Block filter
-      if (selectedBlockId !== 'ALL' && apt.blockId && apt.blockId !== selectedBlockId) {
-        return false;
+      // Block filter (strict: must match selected tower's blockId or name)
+      if (selectedBlockId !== 'ALL') {
+        const selectedBlk = availableBlocks.find((b) => b.id === selectedBlockId);
+        const matchesBlockId = apt.blockId === selectedBlockId;
+        const matchesBlockName = !apt.blockId && selectedBlk && apt.building === selectedBlk.name;
+        if (!matchesBlockId && !matchesBlockName) {
+          return false;
+        }
       }
       // Floor filter
       if (selectedFloorNum !== 'ALL' && apt.floor?.toString() !== selectedFloorNum) {
@@ -127,7 +132,7 @@ export function InteractiveFloorPlan({
     > = {};
 
     matchedApts.forEach((apt: any) => {
-      const bName = apt.building || 'Khối Tháp';
+      const bName = apt.building || 'Tòa';
       const bKey = apt.blockId || bName;
 
       if (!groups[bKey]) {
@@ -232,7 +237,7 @@ export function InteractiveFloorPlan({
                   onChange={(e) => setSelectedBlockId(e.target.value)}
                   className="h-9 text-xs rounded-xl"
                 >
-                  <option value="ALL">Tất cả khối / tháp</option>
+                  <option value="ALL">Tất cả tòa</option>
                   {availableBlocks.map((blk) => (
                     <option key={blk.id} value={blk.id}>
                       {blk.name}
