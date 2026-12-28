@@ -34,12 +34,19 @@ import {
   Check,
   X,
   Filter,
+  KeyRound,
+  Lock,
+  Unlock,
+  RotateCcw,
 } from 'lucide-react';
+import { useSession } from 'next-auth/react';
 import {
   useResidents,
   useCreateResident,
   useUpdateResident,
   useDeleteResident,
+  useProvisionResidentAccount,
+  useUpdateResidentAccount,
 } from '@/hooks/use-residents';
 import { useApartments } from '@/hooks/use-apartments';
 import {
@@ -57,6 +64,8 @@ import { formatDate, formatDateTime } from '@/lib/utils';
 import { toast } from 'sonner';
 
 export default function ResidentsPage() {
+  const { data: session } = useSession();
+  const isManager = session?.user?.role === 'MANAGER';
   const { selectedBuildingId } = useBuildingContext();
   // Main Tab: RESIDENTS or PENDING_REQUESTS
   const [mainTab, setMainTab] = useState<'RESIDENTS' | 'PENDING_REQUESTS'>('RESIDENTS');
@@ -100,6 +109,14 @@ export default function ResidentsPage() {
   const [approvingItem, setApprovingItem] = useState<any>(null);
   const [inspectingRequest, setInspectingRequest] = useState<any>(null);
 
+  // Resident Login Account Management States
+  const [provisionResident, setProvisionResident] = useState<any>(null);
+  const [provisionEmail, setProvisionEmail] = useState('');
+  const [provisionPassword, setProvisionPassword] = useState('resident123');
+  const [resetResident, setResetResident] = useState<any>(null);
+  const [resetPasswordValue, setResetPasswordValue] = useState('resident123');
+  const [toggleLockResident, setToggleLockResident] = useState<any>(null);
+
   // Queries
   const { data: response, isLoading, isError, error, refetch } = useResidents({
     search: search || undefined,
@@ -142,6 +159,8 @@ export default function ResidentsPage() {
   const updateMutation = useUpdateResident();
   const deleteMutation = useDeleteResident();
   const reviewMutation = useReviewResidenceRequest();
+  const provisionAccountMutation = useProvisionResidentAccount();
+  const updateAccountMutation = useUpdateResidentAccount();
 
   const residents = response?.data || [];
   const meta = response?.meta || { page: 1, totalPages: 1, total: 0 };
@@ -244,6 +263,60 @@ export default function ResidentsPage() {
       refetchRequests();
     } catch {
       // Error handled in hook
+    }
+  };
+
+  const handleOpenProvisionAccount = (resident: any) => {
+    setProvisionResident(resident);
+    const defaultSlug = (resident.apartment?.code || resident.id.slice(-6))
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '');
+    setProvisionEmail(resident.email || `cudan.${defaultSlug}@khome.vn`);
+    setProvisionPassword('resident123');
+  };
+
+  const handleSubmitProvisionAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!provisionResident) return;
+    try {
+      await provisionAccountMutation.mutateAsync({
+        id: provisionResident.id,
+        data: { email: provisionEmail.trim(), password: provisionPassword },
+      });
+      setProvisionResident(null);
+      refetch();
+    } catch {
+      // Error handled by react-query mutation toast
+    }
+  };
+
+  const handleSubmitResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetResident) return;
+    try {
+      await updateAccountMutation.mutateAsync({
+        id: resetResident.id,
+        data: { newPassword: resetPasswordValue },
+      });
+      setResetResident(null);
+      setResetPasswordValue('resident123');
+      refetch();
+    } catch {
+      // Error handled by react-query mutation toast
+    }
+  };
+
+  const handleConfirmToggleLock = async () => {
+    if (!toggleLockResident?.user) return;
+    try {
+      await updateAccountMutation.mutateAsync({
+        id: toggleLockResident.id,
+        data: { isActive: !toggleLockResident.user.isActive },
+      });
+      setToggleLockResident(null);
+      refetch();
+    } catch {
+      // Error handled by react-query mutation toast
     }
   };
 
@@ -367,6 +440,15 @@ export default function ResidentsPage() {
               : 'Không có quyền sở hữu (Cư trú / Thuê)',
         },
         { label: 'Trạng thái cư trú', value: inspectingItem.status === 'RESIDING' ? 'Đang sinh sống thực tế' : inspectingItem.status === 'TEMPORARY_ABSENT' ? 'Tạm vắng' : 'Đã chuyển đi' },
+        {
+          label: 'Tài khoản cổng cư dân',
+          value: inspectingItem.user
+            ? inspectingItem.user.isActive
+              ? `Đã cấp (${inspectingItem.user.email})`
+              : `Đã khóa (${inspectingItem.user.email})`
+            : 'Chưa cấp tài khoản',
+          icon: KeyRound,
+        },
         { label: 'Giới tính', value: inspectingItem.gender || 'Chưa xác định' },
       ]
     : [];
@@ -439,10 +521,81 @@ export default function ResidentsPage() {
       cell: (row) => <StatusBadge type="resident" status={row.status} />,
     },
     {
+      header: 'Tài khoản',
+      cell: (row) => {
+        if (!row.user) {
+          return (
+            <Badge variant="outline" className="text-[10px] text-slate-500 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60">
+              Chưa cấp
+            </Badge>
+          );
+        }
+        return row.user.isActive ? (
+          <div className="space-y-0.5">
+            <Badge className="text-[10px] bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 hover:bg-emerald-100">
+              Đã cấp
+            </Badge>
+            <div className="text-[10px] text-slate-400 font-mono truncate max-w-[140px]" title={row.user.email}>
+              {row.user.email}
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-0.5">
+            <Badge className="text-[10px] bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border-rose-200 hover:bg-rose-100">
+              Đã khóa
+            </Badge>
+            <div className="text-[10px] text-slate-400 font-mono truncate max-w-[140px]" title={row.user.email}>
+              {row.user.email}
+            </div>
+          </div>
+        );
+      },
+    },
+    {
       header: 'Thao tác',
       className: 'text-right',
       cell: (row) => (
         <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+          {isManager && !row.user && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => handleOpenProvisionAccount(row)}
+              className="text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+              title="Cấp tài khoản đăng nhập"
+            >
+              <KeyRound className="h-4 w-4" />
+            </Button>
+          )}
+          {isManager && row.user && (
+            <>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => {
+                  setResetResident(row);
+                  setResetPasswordValue('resident123');
+                }}
+                className="text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/40"
+                title="Đặt lại mật khẩu"
+              >
+                <RotateCcw className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setToggleLockResident(row)}
+                className={
+                  row.user.isActive
+                    ? 'text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40'
+                    : 'text-rose-600 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
+                }
+                title={row.user.isActive ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
+              >
+                {row.user.isActive ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
+              </Button>
+            </>
+          )}
           <Button
             variant="ghost"
             size="icon-sm"
@@ -975,6 +1128,89 @@ export default function ResidentsPage() {
           />
         </div>
       </FormDialog>
+
+      {/* Provision Resident Account Dialog */}
+      <FormDialog
+        open={Boolean(provisionResident)}
+        onOpenChange={(open) => !open && setProvisionResident(null)}
+        title={`Cấp tài khoản: ${provisionResident?.fullName || ''}`}
+        description="Tạo tài khoản đăng nhập cổng cư dân và liên kết với hồ sơ hiện tại."
+        onSubmit={handleSubmitProvisionAccount}
+        isLoading={provisionAccountMutation.isPending}
+      >
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Email đăng nhập <span className="text-rose-500">*</span>
+            </label>
+            <Input
+              type="email"
+              placeholder="VD: cudan.a0102@khome.vn"
+              value={provisionEmail}
+              onChange={(e) => setProvisionEmail(e.target.value)}
+              required
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Mật khẩu tạm thời <span className="text-rose-500">*</span>
+            </label>
+            <Input
+              type="text"
+              minLength={6}
+              placeholder="Tối thiểu 6 ký tự"
+              value={provisionPassword}
+              onChange={(e) => setProvisionPassword(e.target.value)}
+              required
+            />
+            <p className="text-[11px] text-slate-500">
+              Vai trò mặc định được cấp là <strong>Cư dân</strong>.
+            </p>
+          </div>
+        </div>
+      </FormDialog>
+
+      {/* Reset Resident Password Dialog */}
+      <FormDialog
+        open={Boolean(resetResident)}
+        onOpenChange={(open) => !open && setResetResident(null)}
+        title={`Đặt lại mật khẩu: ${resetResident?.fullName || ''}`}
+        description={`Tài khoản: ${resetResident?.user?.email || ''}`}
+        onSubmit={handleSubmitResetPassword}
+        isLoading={updateAccountMutation.isPending}
+      >
+        <div className="space-y-1">
+          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Mật khẩu mới <span className="text-rose-500">*</span>
+          </label>
+          <Input
+            type="text"
+            minLength={6}
+            placeholder="Tối thiểu 6 ký tự"
+            value={resetPasswordValue}
+            onChange={(e) => setResetPasswordValue(e.target.value)}
+            required
+          />
+        </div>
+      </FormDialog>
+
+      {/* Confirm Lock / Unlock Account */}
+      <ConfirmDialog
+        open={Boolean(toggleLockResident)}
+        onOpenChange={(open) => !open && setToggleLockResident(null)}
+        title={
+          toggleLockResident?.user?.isActive
+            ? `Khóa tài khoản ${toggleLockResident?.fullName || ''}?`
+            : `Mở khóa tài khoản ${toggleLockResident?.fullName || ''}?`
+        }
+        description={
+          toggleLockResident?.user?.isActive
+            ? `Tài khoản ${toggleLockResident?.user?.email || ''} sẽ tạm thời không thể đăng nhập cổng cư dân. Toàn bộ dữ liệu hóa đơn và hợp đồng vẫn được giữ nguyên.`
+            : `Tài khoản ${toggleLockResident?.user?.email || ''} sẽ được phép đăng nhập lại cổng cư dân.`
+        }
+        isLoading={updateAccountMutation.isPending}
+        onConfirm={handleConfirmToggleLock}
+      />
     </div>
   );
 }

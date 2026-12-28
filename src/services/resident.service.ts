@@ -30,6 +30,20 @@ export const residentClientService = {
     });
   },
 
+  async provisionAccount(id: string, data: { email: string; password: string }) {
+    return apiClient(`/residents/${id}/account`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async updateAccount(id: string, data: { isActive?: boolean; newPassword?: string }) {
+    return apiClient(`/residents/${id}/account`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  },
+
   async getResidentDashboard() {
     return apiClient('/resident/dashboard');
   },

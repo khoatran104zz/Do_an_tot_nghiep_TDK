@@ -62,6 +62,36 @@ export function useDeleteResident() {
   });
 }
 
+export function useProvisionResidentAccount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: { email: string; password: string } }) =>
+      residentClientService.provisionAccount(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['residents'] });
+      toast.success('Cấp tài khoản cư dân thành công!');
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Cấp tài khoản thất bại!');
+    },
+  });
+}
+
+export function useUpdateResidentAccount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: { isActive?: boolean; newPassword?: string } }) =>
+      residentClientService.updateAccount(id, data),
+    onSuccess: (res: any) => {
+      queryClient.invalidateQueries({ queryKey: ['residents'] });
+      toast.success(res?.message || 'Cập nhật tài khoản cư dân thành công!');
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Cập nhật tài khoản thất bại!');
+    },
+  });
+}
+
 export function useResidentDashboard() {
   return useQuery({
     queryKey: ['resident-dashboard'],
