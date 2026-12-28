@@ -65,6 +65,9 @@ import {
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/utils';
 import { AdminDashboardView } from '@/components/dashboard/AdminDashboardView';
 import { ManagerDashboardView } from '@/components/dashboard/ManagerDashboardView';
+import { TechnicianDashboardView } from '@/components/dashboard/TechnicianDashboardView';
+import { SecurityDashboardView } from '@/components/dashboard/SecurityDashboardView';
+import { ReceptionistDashboardView } from '@/components/dashboard/ReceptionistDashboardView';
 
 function StaffDashboardView() {
   const router = useRouter();
@@ -1131,6 +1134,18 @@ export default function SmartApartmentOperationsDashboard() {
 
   if (user?.role === 'MANAGER') {
     return <ManagerDashboardView />;
+  }
+
+  if (user?.role === 'STAFF_TECHNICIAN') {
+    return <TechnicianDashboardView />;
+  }
+
+  if (user?.role === 'STAFF_SECURITY') {
+    return <SecurityDashboardView />;
+  }
+
+  if (user?.role === 'STAFF_RECEPTIONIST') {
+    return <ReceptionistDashboardView />;
   }
 
   return <StaffDashboardView />;
