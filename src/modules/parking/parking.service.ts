@@ -33,6 +33,7 @@ import {
   getVerifiedResidentInfo,
   getManagerAssignedBuildingIds,
 } from '@/lib/authorization';
+import { getDefaultBuildingId } from '@/lib/building-scope';
 import { auditLogService } from '@/modules/audit/audit-log.service';
 import crypto from 'crypto';
 
@@ -73,8 +74,13 @@ export class ParkingService {
           throw new ParkingError('Bạn không có quyền truy cập tòa nhà này', 'FORBIDDEN', 403);
         }
         if (!filter.buildingId) {
-          filter.buildingId = assigned[0]; // Default to first assigned
+          filter.buildingId = assigned[0]; // Default to primary complex
         }
+      }
+    } else if (!filter.buildingId) {
+      const defaultBuildingId = await getDefaultBuildingId();
+      if (defaultBuildingId) {
+        filter.buildingId = defaultBuildingId;
       }
     }
 

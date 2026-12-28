@@ -46,19 +46,20 @@ import { toast } from 'sonner';
 
 export default function ManagementParkingPage() {
   const { data: session } = useSession();
-  const { selectedBuildingId, setSelectedBuildingId, buildings } = useBuildingContext();
+  const { selectedBuildingId, buildings } = useBuildingContext();
   const [activeTab, setActiveTab] = useState<'MAP' | 'REQUESTS' | 'LIST' | 'ANALYTICS'>('MAP');
 
-  // Parking map must always be scoped to a concrete building (avoid mixing areas across buildings)
+  // Single-complex architecture: always lock parking view to the primary complex
   const effectiveBuildingId = useMemo(() => {
+    if (buildings.length === 0) return undefined;
     if (selectedBuildingId && buildings.some((b) => b.id === selectedBuildingId)) {
       return selectedBuildingId;
     }
-    return buildings[0]?.id || undefined;
+    return buildings[0]?.id;
   }, [selectedBuildingId, buildings]);
 
   const currentBuilding = useMemo(
-    () => buildings.find((b) => b.id === effectiveBuildingId) || null,
+    () => buildings.find((b) => b.id === effectiveBuildingId) || buildings[0] || null,
     [buildings, effectiveBuildingId]
   );
 
@@ -267,27 +268,15 @@ export default function ManagementParkingPage() {
           </button>
         </div>
 
-        {/* Building Selector */}
-        {buildings.length > 0 && (
+        {/* Read-only Complex Badge (Single-complex architecture) */}
+        {currentBuilding && (
           <div className="flex items-center gap-2 bg-card border border-border rounded-xl px-3 py-1.5 shrink-0">
             <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap">
-              🏢 Tòa nhà:
+              🏢 Khu chung cư:
             </span>
-            <select
-              value={effectiveBuildingId || ''}
-              onChange={(e) => {
-                const nextBuildingId = e.target.value;
-                setSelectedAreaId('');
-                setSelectedBuildingId(nextBuildingId || null);
-              }}
-              className="text-xs font-bold bg-transparent text-foreground focus:outline-none cursor-pointer pr-2"
-            >
-              {buildings.map((b) => (
-                <option key={b.id} value={b.id} className="bg-card text-foreground">
-                  {b.name} ({b.code})
-                </option>
-              ))}
-            </select>
+            <span className="text-xs font-bold text-foreground whitespace-nowrap">
+              {currentBuilding.name}
+            </span>
           </div>
         )}
       </div>
