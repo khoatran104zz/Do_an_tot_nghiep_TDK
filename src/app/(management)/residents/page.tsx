@@ -179,15 +179,22 @@ export default function ResidentsPage() {
 
   const handleOpenCreate = () => {
     setEditingItem(null);
+    const defaultAptId = apartmentOptions[0]?.id || '';
+    const aptHasOwner = residents.some(
+      (r: any) =>
+        r.apartmentId === defaultAptId &&
+        r.relationshipToOwner === 'OWNER' &&
+        r.status === 'RESIDING'
+    );
     setFormData({
       fullName: '',
       identityCard: '',
       phone: '',
       email: '',
       gender: 'Nam',
-      relationshipToOwner: 'OWNER',
-      status: 'RESIDING',
-      apartmentId: apartmentOptions[0]?.id || '',
+      relationshipToOwner: (aptHasOwner ? 'FAMILY' : 'OWNER') as ResidentRelationship,
+      status: 'RESIDING' as ResidentStatus,
+      apartmentId: defaultAptId,
     });
     setIsFormOpen(true);
   };

@@ -205,6 +205,24 @@ export class ResidentRepository {
           else if (data.relationshipToOwner === 'TENANT') roleInHousehold = 'TENANT';
         }
 
+        // Quy tắc nghiệp vụ: Mỗi căn hộ chỉ có tối đa 1 Chủ hộ đang cư trú; thành viên thứ 2 trở đi là Thân nhân
+        let canBeOwner = Boolean(data.isOwner || data.relationshipToOwner === 'OWNER' || roleInHousehold === 'HEAD_OF_HOUSEHOLD');
+        if (roleInHousehold === 'HEAD_OF_HOUSEHOLD' || canBeOwner) {
+          const existingHead = await tx.apartmentResident.findFirst({
+            where: {
+              apartmentId: data.apartmentId,
+              roleInHousehold: 'HEAD_OF_HOUSEHOLD',
+              isLivingHere: true,
+              residentId: { not: resident.id },
+            },
+            select: { id: true },
+          });
+          if (existingHead) {
+            roleInHousehold = 'FAMILY_MEMBER';
+            canBeOwner = false;
+          }
+        }
+
         await tx.apartmentResident.create({
           data: {
             apartmentId: data.apartmentId,
@@ -215,9 +233,8 @@ export class ResidentRepository {
           },
         });
 
-        // Chỉ tạo ownership khi có bằng chứng xác nhận chủ sở hữu
-        const isOwner = data.isOwner || data.relationshipToOwner === 'OWNER' || roleInHousehold === 'HEAD_OF_HOUSEHOLD';
-        if (isOwner) {
+        // Chỉ tạo ownership khi chưa có chủ hộ khác và có xác nhận chủ sở hữu
+        if (canBeOwner) {
           await tx.apartmentOwnership.create({
             data: {
               apartmentId: data.apartmentId,
@@ -266,6 +283,24 @@ export class ResidentRepository {
           else if (data.relationshipToOwner === 'TENANT') roleInHousehold = 'TENANT';
         }
 
+        // Quy tắc nghiệp vụ: Mỗi căn hộ chỉ có tối đa 1 Chủ hộ đang cư trú; thành viên thứ 2 trở đi là Thân nhân
+        let canBeOwner = Boolean(data.isOwner || data.relationshipToOwner === 'OWNER' || roleInHousehold === 'HEAD_OF_HOUSEHOLD');
+        if (roleInHousehold === 'HEAD_OF_HOUSEHOLD' || canBeOwner) {
+          const existingHead = await tx.apartmentResident.findFirst({
+            where: {
+              apartmentId: data.apartmentId,
+              roleInHousehold: 'HEAD_OF_HOUSEHOLD',
+              isLivingHere: true,
+              residentId: { not: resident.id },
+            },
+            select: { id: true },
+          });
+          if (existingHead) {
+            roleInHousehold = 'FAMILY_MEMBER';
+            canBeOwner = false;
+          }
+        }
+
         if (existingOccupancy) {
           await tx.apartmentResident.update({
             where: { id: existingOccupancy.id },
@@ -286,8 +321,7 @@ export class ResidentRepository {
           });
         }
 
-        const isOwner = data.isOwner || data.relationshipToOwner === 'OWNER' || roleInHousehold === 'HEAD_OF_HOUSEHOLD';
-        if (isOwner) {
+        if (canBeOwner) {
           const existingOwnership = await tx.apartmentOwnership.findFirst({
             where: {
               apartmentId: data.apartmentId,
