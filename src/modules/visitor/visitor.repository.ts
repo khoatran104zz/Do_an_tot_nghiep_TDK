@@ -199,10 +199,21 @@ export class VisitorRepository {
 
   async createPass(data: CreateVisitorPassDto, userId: string, apartmentId: string, residentId?: string) {
     const year = new Date().getFullYear();
-    const count = await prisma.visitorPass.count();
-    const seq = (count + 1).toString().padStart(4, '0');
+    const prefix = `VP-${year}-`;
+    const latestPass = await prisma.visitorPass.findFirst({
+      where: { passCode: { startsWith: prefix } },
+      orderBy: { passCode: 'desc' },
+      select: { passCode: true },
+    });
 
-    const passCode = `VP-${year}-${seq}`;
+    let nextNum = 1;
+    if (latestPass?.passCode) {
+      const match = latestPass.passCode.match(/(\d+)$/);
+      if (match) nextNum = parseInt(match[1], 10) + 1;
+    }
+
+    const seq = String(nextNum).padStart(4, '0');
+    const passCode = `${prefix}${seq}`;
     const qrToken = `QR-PASS-${year}-${seq}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
 
     const visitDate = new Date(`${data.visitDate}T00:00:00.000Z`);

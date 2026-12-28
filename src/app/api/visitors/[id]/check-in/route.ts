@@ -15,6 +15,10 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     }
 
     const { id } = await params;
+    const allowedRoles = ['MANAGER', 'STAFF_SECURITY', 'STAFF_RECEPTIONIST'];
+    if (!allowedRoles.includes(session.user.role)) {
+      return NextResponse.json({ error: 'Bạn không có quyền check-in khách' }, { status: 403 });
+    }
     const pass = await visitorService.checkInVisitor(id, {
       id: session.user.id,
       email: session.user.email || '',

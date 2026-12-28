@@ -142,7 +142,7 @@ export const VisitorPassCard: React.FC<VisitorPassCardProps> = ({
                 <span>Căn hộ đón tiếp</span>
               </div>
               <div className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
-                Căn {pass.apartment?.unitNumber || 'N/A'}
+                Căn {pass.apartment?.code || 'N/A'}
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
                 {pass.resident?.fullName ? `Bảo lãnh: ${pass.resident.fullName}` : 'Cư dân bảo lãnh'}

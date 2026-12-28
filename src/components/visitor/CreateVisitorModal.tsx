@@ -106,6 +106,15 @@ export const CreateVisitorModal: React.FC<CreateVisitorModalProps> = ({
       if (onSuccess) {
         onSuccess(res?.data || res);
       }
+      setFormData({
+        visitorName: '',
+        visitorPhone: '',
+        visitDate: today,
+        expectedTime: '19:00 - 22:00',
+        licensePlate: '',
+        note: '',
+        apartmentId: defaultApartmentId || (apartments[0]?.id ?? ''),
+      });
       onClose();
     } catch {
       // Handled by hook toast

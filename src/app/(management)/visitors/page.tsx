@@ -85,7 +85,7 @@ export default function VisitorsManagementPage() {
       p.passCode,
       p.visitorName,
       p.visitorPhone || '',
-      p.apartment?.unitNumber || '',
+      p.apartment?.code || '',
       p.resident?.fullName || '',
       format(new Date(p.visitDate), 'yyyy-MM-dd'),
       p.expectedTime || '',
@@ -331,7 +331,7 @@ export default function VisitorsManagementPage() {
 
                       <td className="px-4 py-3.5">
                         <div className="font-semibold text-foreground">
-                          Căn {p.apartment?.unitNumber || 'N/A'}
+                          Căn {p.apartment?.code || 'N/A'}
                         </div>
                         <div className="text-xs text-muted-foreground">
                           {p.resident?.fullName || 'Chưa liên kết'}

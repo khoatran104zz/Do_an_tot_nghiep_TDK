@@ -352,7 +352,7 @@ export default function VisitorScanPage() {
                           <span className="font-semibold">Căn hộ & Cư dân bảo lãnh</span>
                         </div>
                         <div className="text-base font-bold text-foreground">
-                          Căn {pass.apartment?.unitNumber || 'N/A'}
+                          Căn {pass.apartment?.code || 'N/A'}
                         </div>
                         <div className="text-xs text-muted-foreground mt-0.5">
                           Chủ hộ/Bảo lãnh: {pass.resident?.fullName || 'Cư dân'}
