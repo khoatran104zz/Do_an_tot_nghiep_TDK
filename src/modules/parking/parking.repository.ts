@@ -50,7 +50,7 @@ export class ParkingRepository {
           },
         },
       },
-      orderBy: [{ floor: 'asc' }, { code: 'asc' }],
+      orderBy: [{ code: 'asc' }],
     });
   }
 
@@ -207,7 +207,7 @@ export class ParkingRepository {
             },
           },
         },
-        orderBy: [{ floor: 'asc' }, { code: 'asc' }],
+        orderBy: [{ code: 'asc' }],
         skip,
         take: limit,
       }),
