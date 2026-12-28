@@ -22,7 +22,7 @@ export interface ParkingFloorSelectorProps {
  * Matching Figma design: #0F6B4F active background with subtle shadow
  */
 export function ParkingFloorSelector({
-  floors = ['B1', 'B2', 'B3', 'OUTDOOR'],
+  floors = ['B1', 'B2', 'OUTDOOR'],
   activeFloor = 'B1',
   onSelectFloor,
   className,

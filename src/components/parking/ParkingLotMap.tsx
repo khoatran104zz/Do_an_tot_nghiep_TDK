@@ -544,7 +544,6 @@ interface MergedSlotItem extends ParkingSlotData {
     return [
       { code: 'B1', label: 'B1' },
       { code: 'B2', label: 'B2' },
-      { code: 'B3', label: 'B3' },
       { code: 'OUTDOOR', label: 'Ngoài trời' },
     ];
   }, [allAreas]);
