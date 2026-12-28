@@ -25,7 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { VISITOR_STATUS_MAP } from '@/modules/visitor/visitor.constants';
-import { useScanVisitor, useCheckInVisitor, useCheckOutVisitor } from '@/hooks/use-visitors';
+import { useScanVisitor, useCheckInVisitor, useCheckOutVisitor, useVisitorPasses } from '@/hooks/use-visitors';
 import { ScanVisitorResult } from '@/modules/visitor/visitor.types';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
@@ -39,10 +39,19 @@ export default function VisitorScanPage() {
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const scanTimerRef = useRef<number | null>(null);
+  const lastDecodedRef = useRef<string>('');
 
   const scanMutation = useScanVisitor();
   const checkInMutation = useCheckInVisitor();
   const checkOutMutation = useCheckOutVisitor();
+  const { data: recentPassesRes } = useVisitorPasses({ limit: 20 });
+
+  const quickSamplePasses = React.useMemo(() => {
+    const all: any[] = recentPassesRes?.data || [];
+    const active = all.filter((p) => p.status === 'PENDING' || p.status === 'CHECKED_IN');
+    return (active.length > 0 ? active : all).slice(0, 4);
+  }, [recentPassesRes]);
 
   // Handle Manual or QR string submit
   const handleValidateCode = async (codeToTest?: string) => {
@@ -108,7 +117,32 @@ export default function VisitorScanPage() {
         videoRef.current.play();
       }
       setCameraActive(true);
-      toast.info('Đã bật camera quét mã');
+      lastDecodedRef.current = '';
+
+      // Real QR decoding via native BarcodeDetector API (Chrome / Edge)
+      const BarcodeDetectorCtor = (window as any).BarcodeDetector;
+      if (BarcodeDetectorCtor) {
+        const detector = new BarcodeDetectorCtor({ formats: ['qr_code'] });
+        toast.info('Đã bật camera — hướng mã QR vào khung quét');
+        scanTimerRef.current = window.setInterval(async () => {
+          if (!videoRef.current || videoRef.current.readyState < 2) return;
+          try {
+            const barcodes = await detector.detect(videoRef.current);
+            const raw = barcodes?.[0]?.rawValue?.trim();
+            if (raw && raw !== lastDecodedRef.current) {
+              lastDecodedRef.current = raw;
+              setInputCode(raw);
+              await handleValidateCode(raw);
+            }
+          } catch {
+            // Ignore transient frame decode errors
+          }
+        }, 500);
+      } else {
+        setCameraError(
+          'Camera đã mở, nhưng trình duyệt hiện tại chưa hỗ trợ tự giải mã QR (khuyên dùng Chrome/Edge hoặc nhập mã thẻ thủ công).'
+        );
+      }
     } catch (err: any) {
       console.error('Camera access error:', err);
       setCameraError('Không thể mở camera. Vui lòng cấp quyền camera hoặc dùng chế độ nhập mã thẻ.');
@@ -117,6 +151,10 @@ export default function VisitorScanPage() {
   };
 
   const stopCamera = () => {
+    if (scanTimerRef.current !== null) {
+      window.clearInterval(scanTimerRef.current);
+      scanTimerRef.current = null;
+    }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
@@ -239,25 +277,33 @@ export default function VisitorScanPage() {
                 </div>
               </div>
 
-              {/* Quick Preset Buttons for rapid testing */}
+              {/* Quick Preset Buttons loaded from real database */}
               <div className="pt-2">
                 <span className="text-[11px] text-muted-foreground font-medium block mb-1.5">
-                  Mã mẫu kiểm tra nhanh:
+                  Mã thẻ thực tế kiểm tra nhanh:
                 </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {['VP-2026-0001', 'VP-2026-0002', 'VP-2026-0003'].map((code) => (
-                    <button
-                      key={code}
-                      onClick={() => {
-                        setInputCode(code);
-                        handleValidateCode(code);
-                      }}
-                      className="text-xs font-mono px-2 py-1 rounded bg-muted hover:bg-emerald-500/10 hover:text-emerald-500 border border-border transition-colors"
-                    >
-                      {code}
-                    </button>
-                  ))}
-                </div>
+                {quickSamplePasses.length === 0 ? (
+                  <span className="text-[11px] text-muted-foreground italic">
+                    Chưa có thẻ khách nào trong hệ thống.
+                  </span>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {quickSamplePasses.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => {
+                          setInputCode(p.passCode);
+                          handleValidateCode(p.passCode);
+                        }}
+                        className="text-xs font-mono px-2 py-1 rounded bg-muted hover:bg-emerald-500/10 hover:text-emerald-500 border border-border transition-colors cursor-pointer"
+                        title={`${p.visitorName} — ${p.status}`}
+                      >
+                        {p.passCode}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
