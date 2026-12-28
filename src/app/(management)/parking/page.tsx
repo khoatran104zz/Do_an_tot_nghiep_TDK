@@ -86,16 +86,35 @@ export default function ManagementParkingPage() {
   });
   const requests = requestsRes?.data || [];
 
-  // Slot Filter for List View
+  // Slot Filter for List View (independent from Map's activeAreaId so all slots show by default)
   const [slotSearch, setSlotSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const { data: slotsRes } = useParkingSlots({
+  const [listAreaFilter, setListAreaFilter] = useState('');
+  const { data: slotsRes, isLoading: isSlotsLoading } = useParkingSlots({
     buildingId: effectiveBuildingId,
-    areaId: activeAreaId || undefined,
+    areaId: listAreaFilter || undefined,
     status: (statusFilter as any) || undefined,
     search: slotSearch || undefined,
+    limit: 200,
   });
   const slotsList = slotsRes?.data || [];
+
+  const getSlotStatusLabel = (status: string) => {
+    switch (status) {
+      case 'AVAILABLE':
+        return 'Còn trống';
+      case 'OCCUPIED':
+        return 'Đang có xe đỗ';
+      case 'RESERVED':
+        return 'Đã đặt chỗ';
+      case 'MAINTENANCE':
+        return 'Đang bảo trì';
+      case 'BLOCKED':
+        return 'Tạm khóa';
+      default:
+        return status;
+    }
+  };
 
   // Mutations
   const reviewMutation = useReviewParkingRequest();
@@ -423,7 +442,20 @@ export default function ManagementParkingPage() {
               />
             </div>
 
-            <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <select
+                value={listAreaFilter}
+                onChange={(e) => setListAreaFilter(e.target.value)}
+                className="h-9 px-3 text-xs bg-background border border-border rounded-md text-foreground"
+              >
+                <option value="">Tất cả khu vực</option>
+                {areas.map((a: any) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
@@ -453,51 +485,68 @@ export default function ManagementParkingPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {slotsList.map((slot: any) => (
-                  <tr key={slot.id} className="hover:bg-muted/20">
-                    <td className="p-3 font-mono font-bold text-foreground">
-                      {slot.code}
-                    </td>
-                    <td className="p-3 text-muted-foreground">
-                      {slot.area?.name} (Tầng {slot.floor})
-                    </td>
-                    <td className="p-3">
-                      <span className="px-2 py-0.5 rounded bg-muted font-medium">
-                        {slot.zone?.name}
-                      </span>
-                    </td>
-                    <td className="p-3">
-                      {slot.type === 'CAR' ? 'Ô tô' : slot.type === 'MOTORBIKE' ? 'Xe máy' : slot.type}
-                    </td>
-                    <td className="p-3">
-                      <Badge
-                        variant={
-                          slot.status === 'AVAILABLE'
-                            ? 'default'
-                            : slot.status === 'OCCUPIED'
-                            ? 'destructive'
-                            : 'secondary'
-                        }
-                        className="text-[10px]"
-                      >
-                        {slot.status}
-                      </Badge>
-                    </td>
-                    <td className="p-3 font-mono font-semibold">
-                      {slot.assignments?.[0]?.vehicle?.licensePlate || '-'}
-                    </td>
-                    <td className="p-3 text-right">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-xs h-7 px-2"
-                        onClick={() => handleSelectSlot(slot)}
-                      >
-                        Chi tiết
-                      </Button>
+                {isSlotsLoading ? (
+                  <tr>
+                    <td colSpan={7} className="p-8 text-center text-muted-foreground">
+                      Đang tải danh sách chỗ đỗ...
                     </td>
                   </tr>
-                ))}
+                ) : slotsList.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="p-8 text-center text-muted-foreground">
+                      Không có dữ liệu chỗ đỗ phù hợp với bộ lọc hiện tại.
+                    </td>
+                  </tr>
+                ) : (
+                  slotsList.map((slot: any) => (
+                    <tr key={slot.id} className="hover:bg-muted/20">
+                      <td className="p-3 font-mono font-bold text-foreground">
+                        {slot.code}
+                      </td>
+                      <td className="p-3 text-muted-foreground">
+                        {slot.area?.name} (Tầng {slot.floor})
+                      </td>
+                      <td className="p-3">
+                        <span className="px-2 py-0.5 rounded bg-muted font-medium">
+                          {slot.zone?.name || '-'}
+                        </span>
+                      </td>
+                      <td className="p-3">
+                        {slot.type === 'CAR' ? 'Ô tô' : slot.type === 'MOTORBIKE' ? 'Xe máy' : slot.type}
+                      </td>
+                      <td className="p-3">
+                        <Badge
+                          variant={
+                            slot.status === 'AVAILABLE'
+                              ? 'default'
+                              : slot.status === 'OCCUPIED'
+                              ? 'destructive'
+                              : 'secondary'
+                          }
+                          className="text-[10px]"
+                        >
+                          {getSlotStatusLabel(slot.status)}
+                        </Badge>
+                      </td>
+                      <td className="p-3 font-mono font-semibold">
+                        {slot.assignments?.[0]?.vehicle?.licensePlate || '-'}
+                      </td>
+                      <td className="p-3 text-right">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-xs h-7 px-2"
+                          onClick={() => {
+                            setInspectingSlot(slot);
+                            setIsDrawerOpen(true);
+                          }}
+                        >
+                          Chi tiết
+                        </Button>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
