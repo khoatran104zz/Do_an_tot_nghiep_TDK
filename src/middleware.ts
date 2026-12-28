@@ -15,7 +15,11 @@ export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/register');
-  const isResidentRoute = pathname.startsWith('/home') || pathname.startsWith('/resident');
+  const isResidentRoute =
+    pathname === '/home' ||
+    pathname.startsWith('/home/') ||
+    pathname === '/resident' ||
+    pathname.startsWith('/resident/');
 
   // Management sub-routes classification
   const isFinancialRoute =
