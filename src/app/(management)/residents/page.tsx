@@ -397,10 +397,10 @@ export default function ResidentsPage() {
         relationshipFilter === 'OWNER'
           ? 'Chủ hộ'
           : relationshipFilter === 'FAMILY'
-          ? 'Thân nhân'
-          : relationshipFilter === 'TEMPORARY_RESIDENT'
-          ? 'Tạm trú'
-          : 'Khách thuê',
+            ? 'Thân nhân'
+            : relationshipFilter === 'TEMPORARY_RESIDENT'
+              ? 'Tạm trú'
+              : 'Khách thuê',
       onRemove: () => setRelationshipFilter(''),
     });
   }
@@ -412,8 +412,8 @@ export default function ResidentsPage() {
         statusFilter === 'RESIDING'
           ? 'Đang cư trú'
           : statusFilter === 'TEMPORARY_ABSENT'
-          ? 'Tạm vắng'
-          : 'Đã chuyển đi',
+            ? 'Tạm vắng'
+            : 'Đã chuyển đi',
       onRemove: () => setStatusFilter(''),
     });
   }
@@ -421,43 +421,43 @@ export default function ResidentsPage() {
   // Drawer detail items
   const drawerItems: DetailItem[] = inspectingItem
     ? [
-        { label: 'Họ và tên', value: inspectingItem.fullName, icon: User },
-        { label: 'Số CCCD / Hộ chiếu', value: inspectingItem.identityCard, icon: CreditCard },
-        { label: 'Số điện thoại', value: inspectingItem.phone, icon: Phone },
-        { label: 'Địa chỉ Email', value: inspectingItem.email || 'Chưa cung cấp', icon: Mail },
-        { label: 'Căn hộ đang cư trú', value: inspectingItem.apartment?.code ? `Căn ${inspectingItem.apartment.code}` : 'Chưa gán căn hộ', icon: Home },
-        {
-          label: 'Vai trò trong hộ',
-          value:
-            inspectingItem.relationshipToOwner === 'OWNER'
-              ? 'Chủ hộ (Chủ sở hữu)'
-              : inspectingItem.relationshipToOwner === 'FAMILY'
+      { label: 'Họ và tên', value: inspectingItem.fullName, icon: User },
+      { label: 'Số CCCD / Hộ chiếu', value: inspectingItem.identityCard, icon: CreditCard },
+      { label: 'Số điện thoại', value: inspectingItem.phone, icon: Phone },
+      { label: 'Địa chỉ Email', value: inspectingItem.email || 'Chưa cung cấp', icon: Mail },
+      { label: 'Căn hộ đang cư trú', value: inspectingItem.apartment?.code ? `Căn ${inspectingItem.apartment.code}` : 'Chưa gán căn hộ', icon: Home },
+      {
+        label: 'Vai trò trong hộ',
+        value:
+          inspectingItem.relationshipToOwner === 'OWNER'
+            ? 'Chủ hộ (Chủ sở hữu)'
+            : inspectingItem.relationshipToOwner === 'FAMILY'
               ? 'Thành viên gia đình'
               : inspectingItem.relationshipToOwner === 'TENANT'
-              ? 'Khách thuê nhà'
-              : 'Cư dân tạm trú',
-        },
-        {
-          label: 'Quyền sở hữu pháp lý',
-          value:
-            inspectingItem.ownedApartments?.length > 0
-              ? `Chủ sở hữu ${inspectingItem.ownedApartments.map((o: any) => o.apartment?.code || o.apartmentId).join(', ')}`
-              : inspectingItem.relationshipToOwner === 'OWNER' && inspectingItem.apartment
+                ? 'Khách thuê nhà'
+                : 'Cư dân tạm trú',
+      },
+      {
+        label: 'Quyền sở hữu pháp lý',
+        value:
+          inspectingItem.ownedApartments?.length > 0
+            ? `Chủ sở hữu ${inspectingItem.ownedApartments.map((o: any) => o.apartment?.code || o.apartmentId).join(', ')}`
+            : inspectingItem.relationshipToOwner === 'OWNER' && inspectingItem.apartment
               ? `Chủ sở hữu Căn ${inspectingItem.apartment.code} (Theo hồ sơ)`
               : 'Không có quyền sở hữu (Cư trú / Thuê)',
-        },
-        { label: 'Trạng thái cư trú', value: inspectingItem.status === 'RESIDING' ? 'Đang sinh sống thực tế' : inspectingItem.status === 'TEMPORARY_ABSENT' ? 'Tạm vắng' : 'Đã chuyển đi' },
-        {
-          label: 'Tài khoản cổng cư dân',
-          value: inspectingItem.user
-            ? inspectingItem.user.isActive
-              ? `Đã cấp (${inspectingItem.user.email})`
-              : `Đã khóa (${inspectingItem.user.email})`
-            : 'Chưa cấp tài khoản',
-          icon: KeyRound,
-        },
-        { label: 'Giới tính', value: inspectingItem.gender || 'Chưa xác định' },
-      ]
+      },
+      { label: 'Trạng thái cư trú', value: inspectingItem.status === 'RESIDING' ? 'Đang sinh sống thực tế' : inspectingItem.status === 'TEMPORARY_ABSENT' ? 'Tạm vắng' : 'Đã chuyển đi' },
+      {
+        label: 'Tài khoản cổng cư dân',
+        value: inspectingItem.user
+          ? inspectingItem.user.isActive
+            ? `Đã cấp (${inspectingItem.user.email})`
+            : `Đã khóa (${inspectingItem.user.email})`
+          : 'Chưa cấp tài khoản',
+        icon: KeyRound,
+      },
+      { label: 'Giới tính', value: inspectingItem.gender || 'Chưa xác định' },
+    ]
     : [];
 
   const residentColumns: Column<any>[] = [
@@ -657,11 +657,10 @@ export default function ResidentsPage() {
       <div className="flex items-center gap-2 p-1.5 bg-slate-100 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 w-fit">
         <button
           onClick={() => setMainTab('RESIDENTS')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
-            mainTab === 'RESIDENTS'
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${mainTab === 'RESIDENTS'
               ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-xs'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-          }`}
+            }`}
         >
           <Users className="h-4 w-4 text-blue-600 dark:text-blue-400" />
           <span>Danh bạ Cư dân & Nhân khẩu</span>
@@ -672,11 +671,10 @@ export default function ResidentsPage() {
 
         <button
           onClick={() => setMainTab('PENDING_REQUESTS')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all relative ${
-            mainTab === 'PENDING_REQUESTS'
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all relative ${mainTab === 'PENDING_REQUESTS'
               ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-xs'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-          }`}
+            }`}
         >
           <FileText className="h-4 w-4 text-amber-600 dark:text-amber-400" />
           <span>Yêu cầu Cư trú Chờ duyệt</span>
