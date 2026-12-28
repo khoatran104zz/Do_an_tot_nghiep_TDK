@@ -1,0 +1,158 @@
+﻿Γû╢ Backend Security & Hardening Test Suite
+  Γû╢ 1. Centralized Role RBAC Guard
+    Γ£ö MUST ALLOW user when their role is in allowedRoles (29.8663ms)
+    Γ£ö MUST DENY user with 403 when their role is NOT in allowedRoles (including legacy ADMIN) (0.4951ms)
+  Γ£ö 1. Centralized Role RBAC Guard (32.1167ms)
+  Γû╢ 2. Contract IDOR Protection & SEC-004 Null-Check
+    Γ£ö MUST DENY when resident tries to access contract of another apartment (0.7948ms)
+    Γ£ö MUST ALLOW when resident accesses contract of their own apartment (0.3015ms)
+    Γ£ö MUST ALLOW manager to access contract in assigned building (0.8149ms)
+    Γ£ö MUST DENY legacy ADMIN role from accessing apartment contract (0.6193ms)
+    Γ£ö SEC-004: MUST DENY manager access when apartment has no buildingId (fail-closed) (0.3528ms)
+  Γ£ö 2. Contract IDOR Protection & SEC-004 Null-Check (3.5415ms)
+  Γû╢ 3. Resident Profile IDOR Protection
+    Γ£ö MUST DENY when resident tries to access profile of resident in another apartment (0.6088ms)
+    Γ£ö MUST ALLOW when resident views their own profile (0.302ms)
+    Γ£ö MUST ALLOW when resident views profile of co-resident in the same apartment (0.2958ms)
+    Γ£ö MUST ALLOW manager to view resident profile in assigned building (0.2002ms)
+  Γ£ö 3. Resident Profile IDOR Protection (1.807ms)
+  Γû╢ 4. Rate Limiter Security Engine
+    Γ£ö MUST ALLOW requests within rate limit quota (1.2779ms)
+    Γ£ö MUST BLOCK request and return retryAfter when quota is exceeded (2.1117ms)
+  Γ£ö 4. Rate Limiter Security Engine (3.9665ms)
+  Γû╢ 5. Standardized API Response & Production Error Sanitization
+    Γ£ö MUST format success response with success: true and data wrapper (15.9529ms)
+    Γ£ö MUST format error response with success: false and structured error payload (1.1197ms)
+    Γ£ö MUST sanitize low-level database or stack trace error messages (0.3318ms)
+  Γ£ö 5. Standardized API Response & Production Error Sanitization (17.878ms)
+  Γû╢ 6. Server-side Invoice Amount Calculation
+    Γ£ö MUST compute totalAmount strictly as sum of item quantities * unitPrice (0.1958ms)
+  Γ£ö 6. Server-side Invoice Amount Calculation (0.302ms)
+  Γû╢ 7. Payment Processing Idempotency Guard
+    Γ£ö MUST reject payment attempt if invoice is already PAID (0.8703ms)
+  Γ£ö 7. Payment Processing Idempotency Guard (0.9605ms)
+Γ£ö Backend Security & Hardening Test Suite (63.3973ms)
+Γû╢ Phase 2 Schema & Domain Hardening Test Suite
+  Γû╢ 1. DB-001 & DB-002: Apartment Code Scoped per Building & Required buildingId
+    Γ£ö MUST REJECT apartment creation when buildingId is missing (6.0709ms)
+    Γ£ö MUST ALLOW apartment creation when buildingId is provided (0.5589ms)
+    Γ£ö MUST ALLOW two apartments to have the identical code A-101 if they belong to different buildings (0.4703ms)
+  Γ£ö 1. DB-001 & DB-002: Apartment Code Scoped per Building & Required buildingId (8.8114ms)
+  Γû╢ 2. DB-003: FeeCategory Scoped per Tenant
+    Γ£ö MUST validate FeeCategory with optional tenantId (7.1229ms)
+    Γ£ö MUST ALLOW two different tenants to configure different prices for the same fee code (0.6699ms)
+  Γ£ö 2. DB-003: FeeCategory Scoped per Tenant (8.092ms)
+  Γû╢ 3. DB-004: Poll Multi-Tenant & Building Scope Isolation
+    Γ£ö MUST strictly isolate polls so residents only see polls for their tenant/building (0.6573ms)
+  Γ£ö 3. DB-004: Poll Multi-Tenant & Building Scope Isolation (0.999ms)
+  Γû╢ 4. DB-006: AuditLog Multi-Tenant Tracking
+    Γ£ö MUST attach tenantId when recording and filtering audit logs (0.4757ms)
+  Γ£ö 4. DB-006: AuditLog Multi-Tenant Tracking (0.8515ms)
+Γ£ö Phase 2 Schema & Domain Hardening Test Suite (19.8677ms)
+Γû╢ Phase 3 Concurrency & Transaction Integrity Test Suite
+  Γû╢ 1. FLOW-001 & FLOW-002: Collision-Free Code Generation under High Concurrency
+    Γ£ö FLOW-001: MUST generate 50 unique parking assignment codes concurrently without collision (6.5029ms)
+    Γ£ö FLOW-002: MUST generate 50 unique facility booking codes concurrently without collision (7.8388ms)
+  Γ£ö 1. FLOW-001 & FLOW-002: Collision-Free Code Generation under High Concurrency (15.6308ms)
+  Γû╢ 2. SEC-006: Facility Booking Cross-Building Isolation Guard
+    Γ£ö MUST DENY when resident of Building A tries to book a facility exclusive to Building B (2.8991ms)
+    Γ£ö MUST ALLOW booking when facility belongs to the resident building or is complex-wide (buildingId null) (0.336ms)
+  Γ£ö 2. SEC-006: Facility Booking Cross-Building Isolation Guard (3.6094ms)
+  Γû╢ 3. FLOW-003 & SEC-005: Poll Building/Tenant Isolation and Scoped Notifications
+    Γ£ö FLOW-003: MUST PREVENT resident of Tower A from voting on a poll for Tower B or other tenant (0.5714ms)
+    Γ£ö SEC-005: MUST NOT set isGlobal = true when poll is scoped to a specific building or tenant (0.3811ms)
+  Γ£ö 3. FLOW-003 & SEC-005: Poll Building/Tenant Isolation and Scoped Notifications (1.3134ms)
+  Γû╢ 4. FLOW-004: Payment Processing Dual-Write Transactional Atomicity
+    Γ£ö MUST execute status update and payment transaction creation atomically (1.3429ms)
+  Γ£ö 4. FLOW-004: Payment Processing Dual-Write Transactional Atomicity (1.5653ms)
+Γ£ö Phase 3 Concurrency & Transaction Integrity Test Suite (23.9977ms)
+Γû╢ Phase 4 Frontend UX & Routing Test Suite
+  Γû╢ 1. FE-001 & FE-003: Deprecated Routes Redirect Configuration in next.config.ts
+    Γ£ö MUST have permanent redirects configured for all deprecated routes (161.9293ms)
+  Γ£ö 1. FE-001 & FE-003: Deprecated Routes Redirect Configuration in next.config.ts (167.1095ms)
+  Γû╢ 2. FE-002: Smart Alert Fallback ActionUrl Resolution (No Dead 404 Links)
+    Γ£ö MUST resolve invoice alerts to /invoices with search query when entityId is present (8.5465ms)
+    Γ£ö MUST resolve ticket/feedback alerts to /feedbacks (0.5583ms)
+    Γ£ö MUST resolve contract alerts to /contracts (0.4367ms)
+    Γ£ö MUST resolve maintenance & asset alerts to /maintenance-schedules (0.3927ms)
+    Γ£ö MUST preserve valid custom URLs that are not the broken default (4.6016ms)
+    Γ£ö MUST NEVER return /smart-operations/alerts for any entity or fallback (0.6512ms)
+  Γ£ö 2. FE-002: Smart Alert Fallback ActionUrl Resolution (No Dead 404 Links) (19.4256ms)
+  Γû╢ 3. FE-001 & FE-003: Sidebar Navigation Integrity across all Roles
+    Γ£ö MUST NOT include /announcements in any role navigation (4.4058ms)
+  Γ£ö 3. FE-001 & FE-003: Sidebar Navigation Integrity across all Roles (4.8711ms)
+Γ£ö Phase 4 Frontend UX & Routing Test Suite (196.867ms)
+Γû╢ Role-Based Access Control (RBAC) & Permission Abstraction Tests
+  Γû╢ 1. Role Hierarchy & Classification Helpers (Strict 5-Role Model)
+    Γ£ö MUST contain strictly 5 roles and NO ADMIN role in Prisma Role enum (30.4808ms)
+    Γ£ö MUST correctly identify management roles (0.4078ms)
+    Γ£ö MUST correctly identify operational staff roles (0.2625ms)
+    Γ£ö MUST correctly identify domain roles (0.4216ms)
+  Γ£ö 1. Role Hierarchy & Classification Helpers (Strict 5-Role Model) (33.446ms)
+  Γû╢ 2. Permission Abstraction Matrix Checks
+    Γ£ö MUST deny legacy ADMIN role and restrict MANAGER from platform-level permissions (0.5984ms)
+    Γ£ö MUST grant MANAGER full operational rights, but restrict superuser system admin (0.4067ms)
+    Γ£ö MUST enforce STAFF_TECHNICIAN boundaries (maintenance only, no finances/users) (0.2939ms)
+    Γ£ö MUST enforce STAFF_SECURITY boundaries (parking & gate only, no finances/residents) (1.1671ms)
+    Γ£ö MUST enforce STAFF_RECEPTIONIST boundaries (parcels & directory only, no finances) (0.3744ms)
+    Γ£ö MUST restrict RESIDENT to only self-scoped permissions (0.3301ms)
+  Γ£ö 2. Permission Abstraction Matrix Checks (4.1201ms)
+  Γû╢ 3. Resource Guard Defense-in-Depth (authorization.ts)
+    Γ£ö MUST DENY operational staff from invoice access (0.976ms)
+    Γ£ö MUST DENY non-security staff from vehicle management operations (1.124ms)
+    Γ£ö MUST DENY non-technical staff from feedback ticket resolution access (0.962ms)
+    Γ£ö MUST DENY operational staff from accessing legal contracts (0.3568ms)
+  Γ£ö 3. Resource Guard Defense-in-Depth (authorization.ts) (3.8753ms)
+Γ£ö Role-Based Access Control (RBAC) & Permission Abstraction Tests (43.6416ms)
+Γû╢ Resident Portal Authorization Security Tests
+  Γû╢ 1. Apartment Access Authorization
+    Γ£ö MUST DENY when resident attempts to access another apartment (403 Forbidden) (115.2354ms)
+    Γ£ö MUST ALLOW when resident accesses their own apartment (0.4214ms)
+    Γ£ö MUST ALLOW when MANAGER accesses apartment in scope (0.3612ms)
+  Γ£ö 1. Apartment Access Authorization (117.54ms)
+  Γû╢ 2. Invoice Access Authorization
+    Γ£ö MUST DENY when resident attempts to access invoice belonging to another apartment (403 Forbidden) (0.5209ms)
+    Γ£ö MUST ALLOW when resident accesses invoice of their own apartment (0.2406ms)
+    Γ£ö MUST ALLOW when MANAGER accesses invoice in scope (0.3457ms)
+  Γ£ö 2. Invoice Access Authorization (1.4465ms)
+  Γû╢ 3. Maintenance Ticket / Feedback Access Authorization
+    Γ£ö MUST DENY when resident attempts to access maintenance ticket of another resident/apartment (403 Forbidden) (0.4819ms)
+    Γ£ö MUST ALLOW when resident accesses ticket created by themselves (0.27ms)
+    Γ£ö MUST ALLOW when ticket is for the resident apartment even if filed by another co-resident (0.2401ms)
+    Γ£ö MUST ALLOW when MANAGER accesses ticket in scope (0.3026ms)
+  Γ£ö 3. Maintenance Ticket / Feedback Access Authorization (1.7296ms)
+Γ£ö Resident Portal Authorization Security Tests (126.2186ms)
+Γû╢ Maintenance Ticket Workflow & State Machine Tests
+  Γû╢ 1. Finite State Machine (FSM) Transitions
+    Γ£ö MUST ALLOW valid transitions in workflow progression (133.6924ms)
+    Γ£ö MUST REJECT invalid / jumping transitions (0.464ms)
+  Γ£ö 1. Finite State Machine (FSM) Transitions (135.8142ms)
+  Γû╢ 2. SLA Calculation Logic
+    Γ£ö MUST accurately map SLA hours by priority (0.4377ms)
+    Γ£ö MUST calculate ON_TRACK status when generous time remains (0.7153ms)
+    Γ£ö MUST calculate APPROACHING status when time is under 4h (0.4576ms)
+    Γ£ö MUST calculate OVERDUE status when past due date (0.243ms)
+  Γ£ö 2. SLA Calculation Logic (2.443ms)
+  Γû╢ 3. Role Authorization & Business Rules Validation
+    Γ£ö MUST DENY when resident tries to assign ticket (2.385ms)
+    Γ£ö MUST DENY when resident tries to reject ticket (0.6125ms)
+    Γ£ö MUST REJECT when reject reason is missing or under 5 characters (0.405ms)
+    Γ£ö MUST REJECT when resolution note is missing or under 5 characters (17.0673ms)
+    Γ£ö MUST DENY when resident tries to post internal note (0.7766ms)
+    Γ£ö MUST DENY when resident tries to change priority (0.4553ms)
+  Γ£ö 3. Role Authorization & Business Rules Validation (22.4959ms)
+Γ£ö Maintenance Ticket Workflow & State Machine Tests (171.7206ms)
+Γû╢ VNPay Sandbox HMAC-SHA512 Payment Gateway Tests
+  Γ£ö MUST generate a valid signed VNPay URL and verify its HMAC-SHA512 signature (5.1531ms)
+  Γ£ö MUST reject tampered VNPay query parameters (amount or response code altered) (0.6502ms)
+  Γ£ö MUST reject signature verified with wrong hashSecret (0.4975ms)
+  Γ£ö MUST safely extract invoiceId from vnp_TxnRef (0.229ms)
+Γ£ö VNPay Sandbox HMAC-SHA512 Payment Gateway Tests (8.0714ms)
+Γä╣ tests 80
+Γä╣ suites 35
+Γä╣ pass 80
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 1368.815

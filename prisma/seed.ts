@@ -149,9 +149,9 @@ async function main() {
   }
 
   const blockConfigs = [
-    { code: 'BLOCK-A', name: 'Tháp A (Sky Tower)', keyword: 'Tòa A', prefix: 'A', totalFloors: 15, aptPerFloor: 4 },
-    { code: 'BLOCK-B', name: 'Tháp B (Ocean Tower)', keyword: 'Tòa B', prefix: 'B', totalFloors: 25, aptPerFloor: 4 },
-    { code: 'BLOCK-C', name: 'Tháp C (Garden Tower)', keyword: 'Tòa C', prefix: 'C', totalFloors: 10, aptPerFloor: 4 },
+    { code: 'BLOCK-A', name: 'Tòa A', keyword: 'Tòa A', prefix: 'A', totalFloors: 15, aptPerFloor: 4 },
+    { code: 'BLOCK-B', name: 'Tòa B', keyword: 'Tòa B', prefix: 'B', totalFloors: 25, aptPerFloor: 4 },
+    { code: 'BLOCK-C', name: 'Tòa C', keyword: 'Tòa C', prefix: 'C', totalFloors: 10, aptPerFloor: 4 },
   ];
 
   const seededBlocks: Record<string, any> = {};
@@ -1561,7 +1561,7 @@ async function main() {
       name: 'Hồ bơi vô cực 4 mùa chân mây',
       type: FacilityType.SWIMMING_POOL,
       description: 'Hệ thống điện phân muối khoáng, nước ấm mùa đông, có cứu hộ trực 100% thời gian.',
-      location: 'Tầng 5 - Tháp Sky Oasis',
+      location: 'Tầng 5 - Tòa A',
       openTime: '06:00',
       closeTime: '21:00',
       slotDuration: 60,
@@ -1581,7 +1581,7 @@ async function main() {
       name: 'Phòng Gym & Yoga Quốc tế TechnoGym',
       type: FacilityType.GYM,
       description: 'Trang thiết bị TechnoGym nhập khẩu Ý hiện đại, phòng tập Yoga sàn gỗ tự nhiên.',
-      location: 'Tầng 4 - Tháp Ocean',
+      location: 'Tầng 4 - Tòa B',
       openTime: '05:30',
       closeTime: '22:00',
       slotDuration: 60,
@@ -1621,7 +1621,7 @@ async function main() {
       name: 'Phòng Sinh hoạt Cộng đồng đa năng',
       type: FacilityType.COMMUNITY_ROOM,
       description: 'Không gian tổ chức sinh nhật, hội thảo nhỏ, máy chiếu độ nét cao và dàn âm thanh hội nghị.',
-      location: 'Tầng 1 - Sảnh chính Tháp Sky',
+      location: 'Tầng 1 - Sảnh chính Tòa A',
       openTime: '08:00',
       closeTime: '21:30',
       slotDuration: 120,
@@ -1641,7 +1641,7 @@ async function main() {
       name: 'Sân Pickleball & Tennis tiêu chuẩn',
       type: FacilityType.SPORTS_COURT,
       description: 'Mặt sân giảm chấn acrylic 5 lớp chuẩn thi đấu, giàn đèn LED chống chói 500 Lux.',
-      location: 'Sân thượng Tháp Sky - Tầng mái',
+      location: 'Sân thượng Tòa A - Tầng mái',
       openTime: '06:00',
       closeTime: '22:00',
       slotDuration: 60,

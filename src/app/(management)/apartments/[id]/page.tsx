@@ -443,7 +443,7 @@ export default function ApartmentDetailPage() {
                   <span className="font-medium text-foreground">{buildingName}</span>
                 </div>
                 <div className="flex justify-between py-2 border-b">
-                  <span className="text-muted-foreground">Khối Tháp (Tower):</span>
+                  <span className="text-muted-foreground">Tòa:</span>
                   <span className="font-medium text-foreground">{blockName}</span>
                 </div>
                 <div className="flex justify-between py-2 border-b">

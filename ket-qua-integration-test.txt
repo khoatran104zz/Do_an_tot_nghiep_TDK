@@ -1,0 +1,291 @@
+﻿Γû╢ Manager & 5-Role RBAC, Scope Enforcement & IDOR Protection Tests
+  Γû╢ 1. Role Hierarchy & Permission Matrix Checks
+    Γ£ö MUST verify role classification helpers in 5-role model (0.9554ms)
+    Γ£ö MUST deny legacy ADMIN role string completely (0.195ms)
+    Γ£ö MUST grant MANAGER operational permissions in single-complex mode (0.239ms)
+  Γ£ö 1. Role Hierarchy & Permission Matrix Checks (2.2025ms)
+  Γû╢ 2. Building & Apartment Access
+    Γ£ö MUST ALLOW MANAGER to access primary building (0.6612ms)
+    Γ£ö MUST DENY non-manager from building management (0.2578ms)
+    Γ£ö MUST ALLOW MANAGER to access apartment in complex (148.9001ms)
+    Γ£ö MUST DENY unlinked resident from accessing apartment (147.0881ms)
+  Γ£ö 2. Building & Apartment Access (297.4126ms)
+  Γû╢ 3. Resource Authorization (Invoice, Feedback, Resident, Vehicle)
+    Γ£ö MUST ALLOW MANAGER to access invoices, feedback, resident profiles, and vehicles (144.3817ms)
+  Γ£ö 3. Resource Authorization (Invoice, Feedback, Resident, Vehicle) (144.8092ms)
+Γ£ö Manager & 5-Role RBAC, Scope Enforcement & IDOR Protection Tests (2578.328ms)
+Γû╢ Asset & Preventive Maintenance Module Tests
+  Γû╢ 1. Zod Schema Validation
+    Γ£ö MUST VALIDATE a valid asset creation payload (2.6465ms)
+    Γ£ö MUST REJECT asset if name or location is empty (0.5956ms)
+    Γ£ö MUST VALIDATE preventive maintenance schedule creation (0.7472ms)
+    Γ£ö MUST REJECT schedule if title is missing or too short (0.335ms)
+    Γ£ö MUST VALIDATE complete schedule payload and reject negative cost (0.6643ms)
+  Γ£ö 1. Zod Schema Validation (5.7976ms)
+  Γû╢ 2. Maintenance Cycle Math & Next Date Calculation
+    Γ£ö MUST correctly calculate next maintenance date based on cycle (1.5767ms)
+  Γ£ö 2. Maintenance Cycle Math & Next Date Calculation (1.7166ms)
+  Γû╢ 3. Smart Alert Engine Integration for Maintenance
+    Γ£ö MUST classify overdue maintenance as CRITICAL alert (0.3156ms)
+    Γ£ö MUST classify upcoming maintenance within 3 days as WARNING alert (0.1785ms)
+    Γ£ö MUST NOT trigger alert if next maintenance is more than 3 days away (0.1204ms)
+  Γ£ö 3. Smart Alert Engine Integration for Maintenance (0.835ms)
+  Γû╢ 4. Role-Based Scoping Logic
+    Γ£ö MUST scope technician query to only assigned records when role is STAFF_TECHNICIAN (0.2968ms)
+  Γ£ö 4. Role-Based Scoping Logic (0.372ms)
+Γ£ö Asset & Preventive Maintenance Module Tests (9.3085ms)
+Γû╢ Billing - Vehicle Integration Test Suite
+  Γû╢ 1. Dynamic Parking Fee Calculation
+    Γ£ö MUST generate 0 parking fee items when apartment has 0 active vehicles (5115.8082ms)
+    Γ£ö MUST calculate quantity = 2 for apartment with 2 active motorbikes (PARKING_MOTO) (326.5363ms)
+    Γ£ö MUST generate 2 distinct parking items for apartment with 2 motorbikes + 1 car (315.6992ms)
+  Γ£ö 1. Dynamic Parking Fee Calculation (5760.1249ms)
+  Γû╢ 2. Lifecycle and Status Exclusion Rules
+    Γ£ö MUST NOT bill PENDING_APPROVAL, INACTIVE, REJECTED, future, or MOVED_OUT resident vehicles (226.243ms)
+  Γ£ö 2. Lifecycle and Status Exclusion Rules (226.5218ms)
+  Γû╢ 3. Idempotency & Concurrency Safety
+    Γ£ö MUST skip already-generated invoices and avoid duplicates when run a second time (2591.2757ms)
+  Γ£ö 3. Idempotency & Concurrency Safety (2591.5753ms)
+  Γû╢ 4. Backend Calculation and Security Protection
+    Γ£ö MUST ignore forged client quantity/amount in manual createInvoice and enforce server-side active vehicle count (1618.2342ms)
+    Γ£ö MUST reject manual invoice creation if invoice for that apartment and month already exists (74.5989ms)
+  Γ£ö 4. Backend Calculation and Security Protection (1693.2819ms)
+  Γû╢ 5. Audit Log Recording
+    Γ£ö MUST record GENERATE_PARKING_FEE audit logs with apartment details and item breakdown (197.3581ms)
+  Γ£ö 5. Audit Log Recording (197.5778ms)
+Γ£ö Billing - Vehicle Integration Test Suite (14831.7659ms)
+Γû╢ COMMUNICATION SYSTEM TESTS (Polls, Announcements, Realtime)
+  Γ£ö POLL 1: Ban Quß║ún L├╜ tß║ío khß║úo s├ít lß║Ñy ├╜ kiß║┐n c╞░ d├ón (1061.2599ms)
+  Γ£ö POLL 2: C─ân hß╗Ö 101 bß╗Å phiß║┐u lß║ºn ─æß║ºu th├ánh c├┤ng (1228.4975ms)
+  Γ£ö POLL 3: C─ân hß╗Ö 101 cß╗æ gß║»ng bß╗Å phiß║┐u lß║ºn 2 -> Hß╗ç thß╗æng phß║úi tß╗½ chß╗æi (1 c─ân hß╗Ö = 1 vote) (577.6994ms)
+  Γ£ö POLL 4: C─ân hß╗Ö 102 bß╗Å phiß║┐u -> Cho ph├⌐p th├ánh c├┤ng (639.2765ms)
+  Γ£ö POLL 5: Kiß╗âm tra t├¡nh to├ín kß║┐t quß║ú tß╗╖ lß╗ç tham gia v├á phß║ºn tr─âm option (368.2276ms)
+  Γ£ö POLL 6: Ban Quß║ún L├╜ ─æ├│ng cuß╗Öc khß║úo s├ít -> Ng─ân kh├┤ng cho vote tiß║┐p (1299.5876ms)
+  Γ£ö NOTIF 1: BQL ph├ít h├ánh th├┤ng b├ío khß║⌐n cß║Ñp (EMERGENCY) to├án t├▓a nh├á (3445.037ms)
+  Γ£ö NOTIF 2: BQL gß╗¡i th├┤ng b├ío b╞░u kiß╗çn (PARCEL) ─æ├¡ch danh C─ân hß╗Ö 101 (2293.5239ms)
+  Γ£ö REALTIME 1: domainEvents ph├ít v├á bß║»t sß╗▒ kiß╗çn qua domain_event (1.0715ms)
+Γ£ö COMMUNICATION SYSTEM TESTS (Polls, Announcements, Realtime) (15431.9449ms)
+Γû╢ Phase C ΓÇö Domain Model Refactor Tests (Ownership, Residency, Payments)
+  Γû╢ 1. Apartment Ownership Model & Verification
+    Γ£ö MUST query apartment_ownerships table without error (729.8156ms)
+    Γ£ö MUST only contain verified owners with valid ownerResident and isCurrent (285.8262ms)
+    Γ£ö MUST NOT create ownership record for tenants or family members (369.9048ms)
+  Γ£ö 1. Apartment Ownership Model & Verification (1387.1998ms)
+  Γû╢ 2. Apartment Resident & Occupancy Model
+    Γ£ö MUST query apartment_residents table without error (140.2488ms)
+    Γ£ö MUST accurately reflect residing status and role in household (459.3003ms)
+  Γ£ö 2. Apartment Resident & Occupancy Model (600.3745ms)
+  Γû╢ 3. Payment Transactions Model
+    Γ£ö MUST query payment_transactions table without error (142.0486ms)
+    Γ£ö MUST link each payment transaction to a valid invoice with SUCCESS status (286.8897ms)
+  Γ£ö 3. Payment Transactions Model (429.488ms)
+  Γû╢ 4. Dual-Read & Repository Verification
+    Γ£ö apartmentRepository.findById MUST return separated owners and occupancies (2364.7052ms)
+    Γ£ö residentRepository.findById MUST include ownedApartments and occupancies (1334.1209ms)
+    Γ£ö invoiceRepository.findById MUST include payments list (1209.5501ms)
+  Γ£ö 4. Dual-Read & Repository Verification (4909.1712ms)
+  Γû╢ 5. Data Integrity & Schema Normalization
+    Γ£ö MUST verify Resident and Apartment schema normalization (287.5058ms)
+  Γ£ö 5. Data Integrity & Schema Normalization (287.8961ms)
+Γ£ö Phase C ΓÇö Domain Model Refactor Tests (Ownership, Residency, Payments) (7615.4099ms)
+Γû╢ Facility Booking Module Tests
+  Γû╢ 1. Zod Schema Validation
+    Γ£ö MUST VALIDATE a valid facility creation payload (2.4303ms)
+    Γ£ö MUST REJECT facility with invalid time format (e.g. not HH:mm) (6.7896ms)
+    Γ£ö MUST VALIDATE a valid booking creation payload (0.6293ms)
+    Γ£ö MUST REJECT booking with invalid date format or 0 users (0.3239ms)
+  Γ£ö 1. Zod Schema Validation (10.9703ms)
+  Γû╢ 2. Time Slot Generator Calculation
+    Γ£ö MUST calculate correct number of slots for given operating hours and duration (0.2693ms)
+    Γ£ö MUST calculate 120-minute slots correctly for BBQ area (10:00 to 22:00 -> 6 slots) (0.1964ms)
+  Γ£ö 2. Time Slot Generator Calculation (0.6126ms)
+  Γû╢ 3. Anti-Overbooking Concurrency & Capacity Protection
+    Γ£ö MUST REJECT booking for exclusive facility when slot already has an active booking (0.2113ms)
+    Γ£ö MUST REJECT booking for capacity facility when requested users exceeds remaining capacity (0.1627ms)
+  Γ£ö 3. Anti-Overbooking Concurrency & Capacity Protection (0.5366ms)
+  Γû╢ 4. Authorization & Cancellation Rules
+    Γ£ö MUST ALLOW resident to cancel only their own booking and REJECT canceling others (0.1416ms)
+    Γ£ö MUST ALLOW manager to cancel any booking (0.633ms)
+  Γ£ö 4. Authorization & Cancellation Rules (2.2565ms)
+Γ£ö Facility Booking Module Tests (14.9464ms)
+Γû╢ Household Management & Residence Request Workflow Tests
+  Γû╢ 1. Zod Schema Validation
+    Γ£ö MUST VALIDATE a valid temporary residence registration request (1.9478ms)
+    Γ£ö MUST REJECT when required fields are missing or invalid (0.7401ms)
+    Γ£ö MUST VALIDATE review action (APPROVE/REJECT) (0.4124ms)
+  Γ£ö 1. Zod Schema Validation (3.7419ms)
+  Γû╢ 2. Household Grouping Logic
+    Γ£ö MUST GROUP residents correctly into Owner, Family, Tenant, and Temporary Residents (0.2047ms)
+  Γ£ö 2. Household Grouping Logic (0.3133ms)
+  Γû╢ 3. Residence Request Approval & Side Effect Workflow
+    Γ£ö TEMPORARY_RESIDENCE approval should upsert Resident with TEMPORARY_RESIDENT relation and record ApartmentHistory (0.3022ms)
+    Γ£ö TEMPORARY_ABSENCE approval should update Resident status to TEMPORARY_ABSENT and log STATUS_CHANGE history (0.1643ms)
+    Γ£ö MOVE_OUT approval should update Resident status to MOVED_OUT and log RESIDENT_MOVE_OUT (0.1659ms)
+    Γ£ö REJECT request should set status to REJECTED and record rejectReason without modifying Resident model (0.1304ms)
+  Γ£ö 3. Residence Request Approval & Side Effect Workflow (0.9941ms)
+Γ£ö Household Management & Residence Request Workflow Tests (5.4857ms)
+Γû╢ Single-Complex Security & RBAC Verification (Multi-Tenant Removed)
+  Γ£ö Legacy ADMIN role is completely denied (2.0604ms)
+  Γ£ö MANAGER has operational access to the complex but NOT platform admin rights (0.3808ms)
+  Γ£ö MANAGER can access primary building and apartment (171.2723ms)
+  Γ£ö RESIDENT cannot manage building or access unlinked apartment (215.6312ms)
+Γ£ö Single-Complex Security & RBAC Verification (Multi-Tenant Removed) (1446.3554ms)
+Γû╢ Parcel Management Module Test Suite
+  Γ£ö 1. Pickup code generation: 6 digits, random, and numeric (152.3121ms)
+  Γ£ö 2. Receive Parcel: Create parcel, set status NOTIFIED, and create notification for resident (2822.1956ms)
+  Γ£ö 3. Scoped Parcel Queries: IDOR Protection for residents (157.7012ms)
+  Γ£ö 4. Collect Parcel: Reject invalid pickup code (307.16ms)
+  Γ£ö 5. Collect Parcel: Accept correct pickup code, update status to COLLECTED (1309.0703ms)
+  Γ£ö 6. Collect Parcel: Cannot collect already collected parcel again (305.3362ms)
+  Γ£ö 7. Parcel Stats: Returns correct statistics (714.7908ms)
+Γ£ö Parcel Management Module Test Suite (7132.0941ms)
+Γû╢ Property Management Hierarchy & History Tests
+  Γû╢ 1. Building -> Block -> Floor -> Apartment Hierarchy
+    Γ£ö MUST query Building and linked Blocks and Floors correctly (2483.6898ms)
+    Γ£ö MUST preserve backward-compatible building and floor fields on Apartment (687.1312ms)
+  Γ£ö 1. Building -> Block -> Floor -> Apartment Hierarchy (3171.7335ms)
+  Γû╢ 2. Apartment Indicators (Owner, Residing Count, Debt, Maintenance)
+    Γ£ö MUST accurately compute owner, residents count, debt, and open tickets (2011.8465ms)
+    Γ£ö MUST filter apartments by block and floor correctly (1101.5173ms)
+  Γ£ö 2. Apartment Indicators (Owner, Residing Count, Debt, Maintenance) (3113.7139ms)
+  Γû╢ 3. Apartment History Event Recording & Timeline
+    Γ£ö MUST record and retrieve ApartmentHistory events for all 6 event types (1156.6219ms)
+    Γ£ö MUST automatically record STATUS_CHANGE event when apartment status is updated (5207.4221ms)
+  Γ£ö 3. Apartment History Event Recording & Timeline (6364.4961ms)
+Γ£ö Property Management Hierarchy & History Tests (12650.8333ms)
+====================================================
+≡ƒÜÇ RUNNING INTEGRATION TESTS FOR OPERATIONS & ALERTS
+====================================================
+
+
+--- 1. Testing Smart Alert Engine ---
+Γ£à PASS [1]: Smart alerts queried successfully
+Γ£à PASS [2]: Alerts summary counts calculated
+
+--- 2. Testing AI Assistant & Safe Context ---
+Testing resident safe context for User ID: cmuto7ypk00ey1e0jf2w11ecv
+Γ£à PASS [3]: AI answered billing inquiry using resident safe context
+Γ£à PASS [4]: AI answered facility inquiry accurately
+Γ£à PASS [5]: AI answered building regulation question
+Testing AI Incident Classification...
+Γ£à PASS [6]: Water leak classified into WATER category
+Γ£à PASS [7]: Water leak classified as high/urgent priority
+Γ£à PASS [8]: Flickering light classified into ELECTRIC category
+Γ£à PASS [9]: Flickering light priority is reasonable
+
+--- 3. Testing Reporting & Multi-format Export ---
+Γ£à PASS [10]: Revenue report generated columns
+Γ£à PASS [11]: Revenue report generated rows array
+Testing CSV Export...
+Γ£à PASS [12]: CSV Content-Type is valid
+Γ£à PASS [13]: CSV contains UTF-8 BOM for Excel compatibility
+Testing Excel (XML Spreadsheet) Export...
+Γ£à PASS [14]: Excel Content-Type is valid
+Γ£à PASS [15]: Excel contains valid XML Spreadsheet Workbook structure
+Testing PDF (HTML print template) Export...
+Γ£à PASS [16]: PDF export contains table structure
+
+--- 4. Testing Audit Log Recording ---
+Γ£à PASS [17]: Audit logs query handled cleanly
+
+====================================================
+≡ƒÄë TEST SUMMARY: 17/17 TESTS PASSED
+====================================================
+
+Γ£ö tests\smart-operations.test.ts (8261.0679ms)
+Γû╢ Smart Parking Management Module Test Suite
+  Γû╢ 1. Occupancy Calculation Logic
+    Γ£ö MUST correctly compute capacity, available, occupied, and occupancy rate (1673.1557ms)
+    Γ£ö MUST return comprehensive global overview with area breakdown (2441.3084ms)
+  Γ£ö 1. Occupancy Calculation Logic (4116.407ms)
+  Γû╢ 2. RBAC & Resident Privacy Protection
+    Γ£ö Resident CANNOT see other residents personal details on occupied slots (3281.4585ms)
+    Γ£ö Resident CANNOT modify slot status or release slots (649.3141ms)
+  Γ£ö 2. RBAC & Resident Privacy Protection (3931.4029ms)
+  Γû╢ 3. Role Access Enforcement
+    Γ£ö Non-manager role (RESIDENT) CANNOT create parking slots (534.9491ms)
+    Γ£ö Legacy ADMIN role is DENIED (403) while assigned MANAGER CAN access area (2620.1435ms)
+  Γ£ö 3. Role Access Enforcement (3155.7347ms)
+  Γû╢ 4. Business Rules & Anti Double-Assignment
+    Γ£ö MUST PREVENT 1 Vehicle from having multiple active parking slots (Rule 18) (2004.7745ms)
+    Γ£ö MUST PREVENT assigning an already occupied slot to another vehicle (1406.0805ms)
+  Γ£ö 4. Business Rules & Anti Double-Assignment (3411.3819ms)
+  Γû╢ 5. Registration Workflow & Notifications
+    Γ£ö Resident submits request -> Manager reviews and approves -> slot occupied + QR token generated (9590.1031ms)
+  Γ£ö 5. Registration Workflow & Notifications (9590.3811ms)
+  Γû╢ 6. Security Gate Operations
+    Γ£ö Gate check-in with registered vehicle logs SUCCESS and identifies vehicle (2721.9319ms)
+    Γ£ö Gate check-in with unregistered unknown plate flags ALERT (1284.3713ms)
+    Γ£ö Gate check-out logs EXIT event (2118.4066ms)
+  Γ£ö 6. Security Gate Operations (6125.1409ms)
+Γ£ö Smart Parking Management Module Test Suite (30332.7045ms)
+Γû╢ Staff Management Module Tests
+  Γû╢ 1. Zod Schema Validation
+    Γ£ö MUST VALIDATE a valid staff creation payload (1.9275ms)
+    Γ£ö MUST REJECT if role is not an operational staff or manager role (e.g. RESIDENT is rejected) (0.55ms)
+    Γ£ö MUST VALIDATE shift assignment payload (0.5969ms)
+    Γ£ö MUST VALIDATE status update payload (ACTIVE, ON_LEAVE, SUSPENDED) (0.3039ms)
+  Γ£ö 1. Zod Schema Validation (4.0672ms)
+  Γû╢ 2. Employee Code Generation Pattern
+    Γ£ö MUST format employee codes by role prefix (0.1582ms)
+  Γ£ö 2. Employee Code Generation Pattern (0.2797ms)
+  Γû╢ 3. Role-Based Access Control (RBAC) Boundaries for Staff Management
+    Γ£ö MUST ALLOW MANAGER to manage staff (0.2106ms)
+    Γ£ö MUST DENY operational staff (TECHNICIAN, SECURITY, RECEPTIONIST) from managing staff (0.1001ms)
+    Γ£ö MUST DENY RESIDENT from managing staff (0.1299ms)
+  Γ£ö 3. Role-Based Access Control (RBAC) Boundaries for Staff Management (0.6659ms)
+  Γû╢ 4. Audit Logging Payload Verification
+    Γ£ö MUST generate correct audit log payload for CREATE_STAFF (0.4503ms)
+    Γ£ö MUST generate correct audit log payload for CHANGE_STAFF_SHIFT (0.252ms)
+    Γ£ö MUST generate correct audit log payload for DISABLE_STAFF and CHANGE_STAFF_ROLE (0.1461ms)
+  Γ£ö 4. Audit Logging Payload Verification (1.0456ms)
+Γ£ö Staff Management Module Tests (6.6005ms)
+Γû╢ Vehicle & Parking Management Test Suite
+  Γû╢ 1. License Plate Normalization
+    Γ£ö MUST normalize plate by removing spaces, hyphens, and dots into uppercase (1008.4042ms)
+    Γ£ö MUST detect duplicate plates with different punctuation styles (361.7383ms)
+  Γ£ö 1. License Plate Normalization (1371.4318ms)
+  Γû╢ 2. Vehicle Creation by Manager & Resident
+    Γ£ö MUST allow MANAGER to create vehicle with ACTIVE status (1708.8851ms)
+    Γ£ö MUST force RESIDENT vehicle creation to PENDING_APPROVAL and their own apartment (1448.3135ms)
+    Γ£ö MUST REJECT when RESIDENT tries to register vehicle for another apartment (577.4761ms)
+  Γ£ö 2. Vehicle Creation by Manager & Resident (3735.3148ms)
+  Γû╢ 3. Resident IDOR & Access Control
+    Γ£ö MUST DENY resident accessing vehicle details of another apartment (1076.6568ms)
+    Γ£ö MUST ALLOW resident to view vehicles belonging to their own apartment (946.321ms)
+    Γ£ö MUST ALLOW manager to access vehicles in their building (643.206ms)
+  Γ£ö 3. Resident IDOR & Access Control (2667.0448ms)
+  Γû╢ 4. Approval & Rejection Workflow
+    Γ£ö MUST ALLOW manager to APPROVE pending vehicle (2867.9105ms)
+    Γ£ö MUST ALLOW manager to REJECT pending vehicle with reason (1092.1674ms)
+    Γ£ö MUST REJECT approval if vehicle is not in PENDING_APPROVAL status (812.7374ms)
+    Γ£ö MUST DENY resident trying to approve or reject vehicles (356.8129ms)
+  Γ£ö 4. Approval & Rejection Workflow (5130.2442ms)
+  Γû╢ 5. Parking Card Lifecycle & Deactivation
+    Γ£ö MUST allow manager to issue card, lock it, and unlock it (3439.3624ms)
+    Γ£ö MUST prevent issuing a second ACTIVE card while previous is still active (1664.9077ms)
+    Γ£ö MUST automatically LOCK active parking cards when vehicle is DEACTIVATED (2380.4447ms)
+    Γ£ö MUST DENY resident from locking or unlocking cards (1288.2875ms)
+  Γ£ö 5. Parking Card Lifecycle & Deactivation (8773.5257ms)
+  Γû╢ 6. Resident Portal Ownership & Authorization Guard
+    Γ£ö MUST scope getVehicles query strictly to resident apartment regardless of query spoofing (1733.5762ms)
+    Γ£ö MUST block resident from modifying vehicle details when status is ACTIVE (1651.6374ms)
+    Γ£ö MUST block resident from altering vehicle status or changing license plate (2254.545ms)
+  Γ£ö 6. Resident Portal Ownership & Authorization Guard (5640.1745ms)
+Γ£ö Vehicle & Parking Management Test Suite (27318.7866ms)
+Γû╢ Visitor Management & QR Check-in Module Test Suite
+  Γ£ö 1. Resident creates a visitor pass (1008.3457ms)
+  Γ£ö 2. Security scans and validates PENDING pass (655.6248ms)
+  Γ£ö 3. Security checks in the visitor (PENDING -> CHECKED_IN) (1470.712ms)
+  Γ£ö 4. Security checks out the visitor (CHECKED_IN -> CHECKED_OUT) (1446.0839ms)
+  Γ£ö 5. Cancellation and State Machine Guard (2688.8247ms)
+  Γ£ö 6. Stats aggregate check (687.794ms)
+Γ£ö Visitor Management & QR Check-in Module Test Suite (9413.4046ms)
+Γä╣ tests 132
+Γä╣ suites 55
+Γä╣ pass 132
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 141904.8658

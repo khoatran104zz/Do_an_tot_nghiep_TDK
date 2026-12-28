@@ -367,7 +367,7 @@ export default function PollsPage() {
                   className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                 >
                   <option value="ALL_APARTMENTS">Toàn bộ căn hộ trong tòa nhà</option>
-                  <option value="BLOCK">Theo Block / Tháp</option>
+                  <option value="BLOCK">Theo tòa</option>
                   <option value="FLOOR">Theo Tầng</option>
                 </select>
               </div>

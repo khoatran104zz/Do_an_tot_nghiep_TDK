@@ -83,7 +83,7 @@ export default function ReportsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Báo Cáo & Thống Kê Vận Hành (Reports & Analytics)"
+        title="Báo Cáo & Thống Kê Vận Hành"
         description="Tổng hợp dữ liệu tài chính, nhân khẩu, hiệu suất xử lý kỹ thuật, phương tiện và vận hành tòa nhà với chức năng xuất file đa định dạng."
       />
 
@@ -147,8 +147,8 @@ export default function ReportsPage() {
                 className="text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1.5"
               >
                 <option value="">Tất cả tòa</option>
-                <option value="Tòa A">Tháp A</option>
-                <option value="Tòa B">Tháp B</option>
+                <option value="Tòa A">Tòa A</option>
+                <option value="Tòa B">Tòa B</option>
               </select>
 
               <span className="text-xs text-slate-500 font-medium ml-2">Tầng:</span>

@@ -74,8 +74,8 @@ export function Sidebar({
     {
       groupName: 'Bất động sản & Cư dân',
       items: [
-        { name: 'Căn hộ thuộc tòa', href: '/apartments', icon: Building2 },
-        { name: 'Cư dân thuộc tòa', href: '/residents', icon: Users },
+        { name: 'Căn hộ', href: '/apartments', icon: Building2 },
+        { name: 'Cư dân', href: '/residents', icon: Users },
         { name: 'Hợp đồng thuê', href: '/contracts', icon: FileText },
       ],
     },

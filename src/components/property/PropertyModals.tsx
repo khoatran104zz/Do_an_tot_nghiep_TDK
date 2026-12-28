@@ -162,14 +162,14 @@ export function BlockFormModal({
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={initialData ? 'Chỉnh Sửa Khối Tháp' : 'Thêm Khối Tháp Mới'}
-      description="Quản lý khối tháp (Tower/Block) trực thuộc tòa nhà"
+      title={initialData ? 'Chỉnh Sửa Tòa' : 'Thêm Tòa Mới'}
+      description="Quản lý thông tin các tòa trong khu chung cư"
       onSubmit={handleSubmit}
       isLoading={isLoading}
     >
       <div className="space-y-4">
         <div>
-          <label className="text-xs font-semibold block mb-1">Mã Khối Tháp *</label>
+          <label className="text-xs font-semibold block mb-1">Mã Tòa *</label>
           <Input
             placeholder="VD: BLOCK-A"
             value={formData.code}
@@ -180,9 +180,9 @@ export function BlockFormModal({
         </div>
 
         <div>
-          <label className="text-xs font-semibold block mb-1">Tên Khối Tháp *</label>
+          <label className="text-xs font-semibold block mb-1">Tên Tòa *</label>
           <Input
-            placeholder="VD: Tháp A"
+            placeholder="VD: Tòa A"
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             required

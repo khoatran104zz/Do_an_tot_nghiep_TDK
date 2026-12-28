@@ -86,7 +86,7 @@ export function IncidentClassifierCard({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5 font-bold text-blue-900 dark:text-blue-200">
           <Sparkles className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
-          <span>Gợi ý phân loại sự cố thông minh (AI Suggestion)</span>
+          <span>Gợi ý phân loại sự cố thông minh</span>
         </div>
         {classifyMutation.isPending && (
           <span className="flex items-center gap-1 text-[11px] text-blue-600 dark:text-blue-400">

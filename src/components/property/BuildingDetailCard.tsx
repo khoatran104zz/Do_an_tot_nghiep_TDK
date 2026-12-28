@@ -218,8 +218,8 @@ export function BuildingDetailCard({
         {blocks.length === 0 ? (
           <div className="p-8 border border-dashed rounded-2xl text-center bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-800">
             <Layers className="h-8 w-8 text-slate-400 mx-auto mb-2" />
-            <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">Chưa có khối tháp nào thuộc tòa nhà này</p>
-            <p className="text-xs text-slate-500 mt-1">Bắt đầu bằng việc thêm khối tháp (Tháp A, Tháp B...)</p>
+            <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">Chưa có tòa nào</p>
+            <p className="text-xs text-slate-500 mt-1">Bắt đầu bằng việc thêm tòa (Tòa A, Tòa B...)</p>
             {canManage && onAddBlock && (
               <Button
                 size="sm"

@@ -1,0 +1,54 @@
+﻿Γû╢ Black-Box HTTP API Security & 5-Role RBAC Test Suite
+  Γ£û BB-01: Unauthenticated requests to protected APIs MUST return 401 (32.641ms)
+  Γ£û BB-02: Legacy ADMIN account MUST NOT be able to log in (6.4761ms)
+  Γ£û BB-03: All 5 valid roles MUST authenticate and enforce strict API boundaries (3.3074ms)
+Γ£û Black-Box HTTP API Security & 5-Role RBAC Test Suite (44.6183ms)
+Γä╣ tests 3
+Γä╣ suites 1
+Γä╣ pass 0
+Γä╣ fail 3
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 253.3862
+
+Γ£û failing tests:
+
+test at tests\blackbox-api.test.ts:60:3
+Γ£û BB-01: Unauthenticated requests to protected APIs MUST return 401 (32.641ms)
+  [TypeError: fetch failed] {
+    [cause]: Error: connect ECONNREFUSED 127.0.0.1:3100
+        at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1705:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3100
+    }
+  }
+
+test at tests\blackbox-api.test.ts:68:3
+Γ£û BB-02: Legacy ADMIN account MUST NOT be able to log in (6.4761ms)
+  [TypeError: fetch failed] {
+    [cause]: Error: connect ECONNREFUSED 127.0.0.1:3100
+        at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1705:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3100
+    }
+  }
+
+test at tests\blackbox-api.test.ts:73:3
+Γ£û BB-03: All 5 valid roles MUST authenticate and enforce strict API boundaries (3.3074ms)
+  [TypeError: fetch failed] {
+    [cause]: Error: connect ECONNREFUSED 127.0.0.1:3100
+        at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1705:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3100
+    }
+  }

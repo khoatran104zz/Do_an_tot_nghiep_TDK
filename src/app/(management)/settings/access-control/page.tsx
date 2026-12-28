@@ -263,7 +263,7 @@ export default function AccessControlPage() {
                     <tr>
                       <th className="px-4 py-3">Họ và tên</th>
                       <th className="px-4 py-3">Email & Số điện thoại</th>
-                      <th className="px-4 py-3">Tòa nhà được phân công (Scope)</th>
+                      <th className="px-4 py-3">Tòa nhà được phân công</th>
                       <th className="px-4 py-3">Trạng thái</th>
                       <th className="px-4 py-3 text-right">Thao tác</th>
                     </tr>
@@ -408,7 +408,7 @@ export default function AccessControlPage() {
           {/* Comparison Table */}
           <Card className="border-slate-200/80 dark:border-slate-800">
             <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
-              <CardTitle className="text-base font-bold">Ma trận quyền hạn chi tiết (Permission Breakdown)</CardTitle>
+              <CardTitle className="text-base font-bold">Ma trận quyền hạn chi tiết</CardTitle>
               <CardDescription className="text-xs">
                 Ma trận phân quyền nghiệp vụ theo mô hình 5 vai trò (MANAGER, STAFF_TECHNICIAN, STAFF_SECURITY, STAFF_RECEPTIONIST, RESIDENT).
               </CardDescription>
@@ -420,7 +420,7 @@ export default function AccessControlPage() {
                     <tr>
                       <th className="px-4 py-3">Phân hệ / Chức năng</th>
                       <th className="px-4 py-3 text-center">MANAGER</th>
-                      <th className="px-4 py-3">Phạm vi áp dụng (Scope Enforcement)</th>
+                      <th className="px-4 py-3">Phạm vi áp dụng</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -428,9 +428,9 @@ export default function AccessControlPage() {
                       { module: 'Tạo / Xóa Tenant & Tòa nhà ở cấp nền tảng', manager: false, note: 'Bị cấm tuyệt đối — Manager chỉ vận hành trong Tenant/Building được phân công' },
                       { module: 'Cập nhật thông tin Tòa nhà được phân công', manager: true, note: 'Manager chỉ sửa thông tin vận hành trong tòa nhà được gán' },
                       { module: 'Quản lý tài khoản & phân công trong Tổ hợp', manager: true, note: 'Manager chỉ quản lý nhân sự trong phạm vi Tenant/Building của mình' },
-                      { module: 'Quản lý Căn hộ / Block / Tầng', manager: true, note: 'Manager chỉ quản lý các tầng và căn hộ thuộc tòa nhà phân công' },
-                      { module: 'Quản lý Cư dân & Hợp đồng', manager: true, note: 'Manager chỉ quản lý cư dân và hợp đồng thuộc tòa nhà phân công' },
-                      { module: 'Lập & Thu Hóa đơn (Invoices)', manager: true, note: 'Manager chỉ lập và quản lý hóa đơn trong tòa nhà phân công' },
+                      { module: 'Quản lý Căn hộ / Tòa / Tầng', manager: true, note: 'Manager quản lý các tầng và căn hộ trong khu chung cư' },
+                      { module: 'Quản lý Cư dân & Hợp đồng', manager: true, note: 'Manager quản lý cư dân và hợp đồng trong khu chung cư' },
+                      { module: 'Lập & Thu Hóa đơn', manager: true, note: 'Manager lập và quản lý hóa đơn trong khu chung cư' },
                       { module: 'Bảo trì sự cố & Phân công kỹ thuật', manager: true, note: 'Manager tiếp nhận và điều phối kỹ thuật viên tòa nhà' },
                       { module: 'Tạo nhân viên vận hành (Kỹ thuật/Bảo vệ/Lễ tân)', manager: true, note: 'Manager được tạo nhân sự vận hành phục vụ tòa nhà' },
                       { module: 'Truy cập dữ liệu của Tenant / Tòa nhà khác', manager: false, note: 'Chặn hoàn toàn ở API và Authorization Guard (403 Forbidden)' },
@@ -441,7 +441,7 @@ export default function AccessControlPage() {
                         </td>
                         <td className="px-4 py-3 text-center">
                           {row.manager ? (
-                            <span className="text-emerald-600 font-bold">✅ Có (Scoped)</span>
+                            <span className="text-emerald-600 font-bold">✅ Có</span>
                           ) : (
                             <span className="text-rose-500 font-bold">❌ Bị cấm</span>
                           )}
@@ -463,7 +463,7 @@ export default function AccessControlPage() {
       {activeTab === 'audit' && (
         <Card className="border-slate-200/80 dark:border-slate-800">
           <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
-            <CardTitle className="text-base font-bold">Nhật ký Kiểm toán Phân quyền (Security & Assignment Logs)</CardTitle>
+            <CardTitle className="text-base font-bold">Nhật ký Kiểm toán Phân quyền</CardTitle>
             <CardDescription className="text-xs">
               Ghi nhận các thao tác bổ nhiệm, thay đổi quyền hạn và phân công tòa nhà.
             </CardDescription>

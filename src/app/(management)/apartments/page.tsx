@@ -859,13 +859,13 @@ export default function ApartmentsPage() {
                   setIsBlockModalOpen(true);
                 }}
                 onDelete={async () => {
-                  if (confirm(`Bạn có chắc chắn muốn xóa Block "${currentSelectedData.name}"?`)) {
+                  if (confirm(`Bạn có chắc chắn muốn xóa Tòa "${currentSelectedData.name}"?`)) {
                     try {
                       await deleteBlockMutation.mutateAsync(currentSelectedData.id);
-                      toast.success('Đã xóa Block thành công');
+                      toast.success('Đã xóa tòa thành công');
                       setSelectedNode(null);
                     } catch (e: any) {
-                      toast.error(e.message || 'Lỗi khi xóa Block');
+                      toast.error(e.message || 'Lỗi khi xóa tòa');
                     }
                   }
                 }}
@@ -1069,7 +1069,7 @@ export default function ApartmentsPage() {
                   Chọn một thực thể trong cây phân cấp
                 </h4>
                 <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-                  Chọn Tòa nhà, Block, Tầng hoặc Căn hộ ở cây bên trái để xem đầy đủ hồ sơ vận hành 360° và thực hiện thao tác quản lý.
+                  Chọn Khu chung cư, Tòa, Tầng hoặc Căn hộ ở cây bên trái để xem đầy đủ hồ sơ vận hành 360° và thực hiện thao tác quản lý.
                 </p>
               </Card>
             )}
@@ -1128,10 +1128,10 @@ export default function ApartmentsPage() {
                 }}
                 className="rounded-xl"
               >
-                <option value="">Tất cả Block / Tòa</option>
-                <option value="Block A">Block A</option>
-                <option value="Block B">Block B</option>
-                <option value="Block C">Block C</option>
+                <option value="">Tất cả tòa</option>
+                <option value="Tòa A">Tòa A</option>
+                <option value="Tòa B">Tòa B</option>
+                <option value="Tòa C">Tòa C</option>
               </Select>
             </div>
 
@@ -1594,7 +1594,7 @@ export default function ApartmentsPage() {
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
             <label className="text-xs font-semibold text-slate-700">
-              Khối / Tòa nhà <span className="text-rose-500">*</span>
+              Chọn tòa <span className="text-rose-500">*</span>
             </label>
             <Select
               value={formData.building}
@@ -1772,10 +1772,10 @@ export default function ApartmentsPage() {
         onSubmit={async (data) => {
           if (editingBlock) {
             await updateBlockMutation.mutateAsync({ id: editingBlock.id, ...data });
-            toast.success('Đã cập nhật thông tin Block');
+            toast.success('Đã cập nhật thông tin tòa');
           } else {
             await createBlockMutation.mutateAsync(data);
-            toast.success('Đã thêm Block mới');
+            toast.success('Đã thêm tòa mới');
           }
         }}
       />

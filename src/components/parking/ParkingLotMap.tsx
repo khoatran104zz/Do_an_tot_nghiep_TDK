@@ -999,7 +999,7 @@ interface MergedSlotItem extends ParkingSlotData {
               <div className="w-full py-2 flex items-center justify-center gap-3 select-none text-[10px] font-bold tracking-widest uppercase text-amber-600 dark:text-amber-400">
                 <div className="flex-1 border-b border-dashed border-amber-300 dark:border-amber-700/60" />
                 <div className="px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700">
-                  <span>🚕 LÀN DỪNG ĐÓN TRẢ NHANH DƯỚI 15 PHÚT (DROP-OFF ZONE) 🚕</span>
+                  <span>🚕 LÀN DỪNG ĐÓN TRẢ NHANH DƯỚI 15 PHÚT 🚕</span>
                 </div>
                 <div className="flex-1 border-b border-dashed border-amber-300 dark:border-amber-700/60" />
               </div>
