@@ -616,9 +616,11 @@ export class SmartRuleBasedAIProvider implements AIProvider {
 export class GeminiAIProvider implements AIProvider {
   private fallback = new SmartRuleBasedAIProvider();
   private apiKey: string;
+  private model: string;
 
   constructor(apiKey: string) {
     this.apiKey = apiKey;
+    this.model = process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
   }
 
   async generateChatResponse(prompt: string, context: SafeResidentContext): Promise<AIChatResponse> {
@@ -652,7 +654,7 @@ ${safeContextPrompt}
 Trả lời ngắn gọn, lịch sự, chính xác bằng tiếng Việt. TUYỆT ĐỐI chỉ dùng dữ liệu thực tế từ ngữ cảnh trên, không bịa đặt số liệu.`;
 
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${this.apiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent?key=${this.apiKey}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -689,7 +691,7 @@ Trả lời ngắn gọn, lịch sự, chính xác bằng tiếng Việt. TUYỆ
   async classifyIncident(title: string, content: string): Promise<IncidentClassificationResult> {
     try {
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${this.apiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent?key=${this.apiKey}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
