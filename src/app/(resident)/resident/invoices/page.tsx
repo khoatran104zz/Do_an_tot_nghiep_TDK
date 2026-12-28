@@ -19,7 +19,6 @@ export default function ResidentInvoicesPage() {
   const invoices = response?.data || [];
 
   const [selectedInvoice, setSelectedInvoice] = useState<any>(null);
-  const [paymentMethod, setPaymentMethod] = useState<'VNPAY' | 'MOMO'>('VNPAY');
   const [isPayModalOpen, setIsPayModalOpen] = useState(false);
 
   const payMutation = useProcessPayment();
@@ -35,8 +34,8 @@ export default function ResidentInvoicesPage() {
       {
         id: selectedInvoice.id,
         data: {
-          paymentMethod,
-          transactionId: `TXN-${Date.now()}`,
+          paymentMethod: 'VNPAY',
+          transactionId: `VNP-DEMO-${Date.now()}`,
         },
       },
       {
@@ -189,12 +188,12 @@ export default function ResidentInvoicesPage() {
         </div>
       )}
 
-      {/* Payment Modal with Sandbox QR Code */}
+      {/* Payment Modal with Simulated VietQR / VNPay */}
       <Dialog open={isPayModalOpen} onOpenChange={setIsPayModalOpen}>
         <DialogHeader>
-          <DialogTitle>Thanh toán Hóa đơn qua Mã QR</DialogTitle>
+          <DialogTitle>Thanh toán Hóa đơn qua VietQR / VNPay</DialogTitle>
           <DialogDescription>
-            Quét mã để thanh toán tức thời phí dịch vụ căn hộ {selectedInvoice?.apartment?.code}
+            Thanh toán phí dịch vụ căn hộ {selectedInvoice?.apartment?.code} (Chế độ mô phỏng)
           </DialogDescription>
         </DialogHeader>
 
@@ -206,50 +205,57 @@ export default function ResidentInvoicesPage() {
               <p className="text-2xl font-extrabold text-blue-600 dark:text-blue-400">
                 {formatCurrency(selectedInvoice.totalAmount)}
               </p>
-              <p className="text-[11px] text-slate-400">Nội dung: {selectedInvoice.code}</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Nội dung chuyển khoản: <strong className="font-mono text-slate-800 dark:text-slate-200">{selectedInvoice.code}</strong>
+              </p>
             </div>
 
-            {/* Method switch */}
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('VNPAY')}
-                className={`flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-                  paymentMethod === 'VNPAY'
-                    ? 'border-blue-600 bg-blue-50/50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
-                    : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
-                }`}
-              >
+            {/* Single Payment Method Badge */}
+            <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-blue-200 bg-blue-50/60 dark:border-blue-900 dark:bg-blue-950/40 text-xs">
+              <div className="flex items-center gap-2 font-bold text-blue-700 dark:text-blue-300">
                 <CreditCard className="h-4 w-4" />
-                VietQR / VNPay
-              </button>
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('MOMO')}
-                className={`flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-                  paymentMethod === 'MOMO'
-                    ? 'border-pink-600 bg-pink-50/50 text-pink-700 dark:bg-pink-950/60 dark:text-pink-300'
-                    : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
-                }`}
-              >
-                <QrCode className="h-4 w-4" />
-                Ví MoMo
-              </button>
+                <span>Chuyển khoản VietQR / VNPay</span>
+              </div>
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                Mô phỏng
+              </span>
+            </div>
+
+            {/* Transfer Info */}
+            <div className="p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/70 text-xs space-y-1.5">
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">Đơn vị thụ hưởng</span>
+                <span className="font-semibold text-slate-800 dark:text-slate-200 text-right">
+                  Ban Quản Lý SmartCity Landmark
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">Kỳ thanh toán</span>
+                <span className="font-semibold text-slate-800 dark:text-slate-200">
+                  {selectedInvoice.billingMonth}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">Mã hóa đơn</span>
+                <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                  {selectedInvoice.code}
+                </span>
+              </div>
             </div>
 
             {/* QR Simulation Box */}
-            <div className="flex flex-col items-center justify-center p-6 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm text-center">
+            <div className="flex flex-col items-center justify-center p-5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm text-center">
               <div className="p-3 bg-white rounded-xl shadow-xs border border-slate-200 mb-2">
                 <img
                   src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(
-                    `SMART_APT_PAY_${selectedInvoice.code}_${selectedInvoice.totalAmount}`
+                    `KHOME_VNPAY_DEMO_${selectedInvoice.code}_${selectedInvoice.totalAmount}`
                   )}`}
-                  alt="QR Code Payment"
+                  alt="Mã QR thanh toán"
                   className="w-36 h-36 mx-auto"
                 />
               </div>
-              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                Mã thanh toán Sandbox tự động khớp lệnh
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                Chế độ mô phỏng thanh toán phục vụ minh họa luồng nghiệp vụ
               </span>
             </div>
 
@@ -266,7 +272,7 @@ export default function ResidentInvoicesPage() {
                 isLoading={payMutation.isPending}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
               >
-                <CheckCircle2 className="h-4 w-4 mr-1.5" /> Xác nhận đã quét mã
+                <CheckCircle2 className="h-4 w-4 mr-1.5" /> Xác nhận đã thanh toán
               </Button>
             </DialogFooter>
           </div>
